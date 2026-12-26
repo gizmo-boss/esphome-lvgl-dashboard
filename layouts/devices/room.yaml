@@ -1,0 +1,49 @@
+# A room's temperature and humidity: tile on Home, header on Rooms.
+# required vars: uid, name, short (fits the Home tile), row (0-3), sensor (entity id without the suffix)
+lvgl:
+  pages:
+  - id: !extend home
+    widgets:
+    - button:
+        x: ${12 + row * 76}
+        y: 330
+        width: 68
+        height: 80
+        radius: 16
+        on_click:
+        - lvgl.page.show: rooms
+        widgets:
+        - label: { align: TOP_MID, y: 9, text_font: text_sm, text_color: "${color_muted}", text: "${short}" }
+        - label: { id: "${uid}_home_temp", align: TOP_MID, y: 28, text_font: text_lg, text: "--" }
+        - label: { id: "${uid}_home_humidity", align: TOP_MID, y: 56, text_font: text_sm, text_color: "${color_muted}", text: " " }
+  - id: !extend rooms
+    widgets:
+    - label: { x: 14, y: "${11 + row * 100}", text_font: text_md, text: "${name}" }
+    - label: { id: "${uid}_climate", align: TOP_RIGHT, x: -14, y: "${12 + row * 100}", text_font: text_md, text_color: "${color_muted}", text: "--" }
+
+script:
+- id: render_${uid}
+  then:
+  - lambda: |-
+      const float temp = id(${uid}_temp).state, humidity = id(${uid}_humidity).state;
+      ui::number(id(${uid}_home_temp), "%.1f°", temp);
+      ui::number(id(${uid}_home_humidity), "%.0f%%", humidity);
+      if (std::isnan(humidity)) {
+        ui::number(id(${uid}_climate), "%.1f°", temp);
+      } else if (std::isnan(temp)) {
+        ui::number(id(${uid}_climate), "%.0f%%", humidity);
+      } else {
+        ui::textf(id(${uid}_climate), "%.1f° · %.0f%%", temp, humidity);
+      }
+
+sensor:
+- id: ${uid}_temp
+  platform: homeassistant
+  entity_id: ${sensor}_temperature
+  on_value:
+  - script.execute: render_${uid}
+- id: ${uid}_humidity
+  platform: homeassistant
+  entity_id: ${sensor}_humidity
+  on_value:
+  - script.execute: render_${uid}

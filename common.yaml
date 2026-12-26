@@ -39,11 +39,19 @@ api:
         format: "Client connected: %s"
         args: ['client_address.c_str()']
   on_client_disconnected:
-    - lambda: 'id(homeassistant_ip) = "";'
-    - globals.set:
-        id: api_connected
-        value: 'false'
-    - script.execute: update_link_status
+    # Fires for every client, `esphome logs` included. Home Assistant is only
+    # gone when nobody is left; the delay lets the server drop this client.
+    - delay: 200ms
+    - if:
+        condition:
+          not:
+            api.connected:
+        then:
+          - lambda: 'id(homeassistant_ip) = "";'
+          - globals.set:
+              id: api_connected
+              value: 'false'
+          - script.execute: update_link_status
     - logger.log: "Client disconnected"
 
 button:
@@ -110,19 +118,3 @@ globals:
     type: uint32_t
     restore_value: false
     initial_value: '0'
-
-interval:
-  - interval: 1s
-    then:
-      - if:
-          condition:
-            lambda: |-
-              return id(auto_off_enabled) && id(display_on)
-                  && !(id(keep_screen_on_air_alert) && id(air_alert_active))
-                  && (millis() - id(last_touch_time) > 60000); // 60 seconds timeout
-          then:
-            - logger.log: "Display timeout reached, turning off"
-            - light.turn_off: backlight
-            - globals.set:
-                id: display_on
-                value: 'false'

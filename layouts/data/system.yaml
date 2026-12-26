@@ -1,0 +1,66 @@
+# Clock, boot screen and restoring the settings page after a restart.
+time:
+- id: ha_time
+  platform: homeassistant
+  on_time_sync:
+  - script.execute: render_clock
+  on_time:
+  - seconds: 0
+    then:
+    - script.execute: render_clock
+
+script:
+- id: render_clock
+  then:
+  - lambda: |-
+      auto now = id(ha_time).now();
+      if (!now.is_valid())
+        return;
+      ui::text(id(home_clock), now.strftime("%H:%M").c_str());
+      ui::textf(id(home_date), "%s, %d %s", now.strftime("%A").c_str(), (int) now.day_of_month,
+                now.strftime("%B").c_str());
+      ui::text(id(saver_clock), lv_label_get_text(id(home_clock)));
+      ui::text(id(saver_date), lv_label_get_text(id(home_date)));
+  - if:
+      condition:
+        lambda: return id(saver_shown) && id(display_on);
+      then:
+      - script.execute: move_screensaver
+
+api:
+  on_client_connected:
+  - lvgl.widget.hide: boot_screen
+
+esphome:
+  on_boot:
+    priority: -100
+    then:
+    - script.execute: go_home
+    - lambda: |-
+        const int brightness = (int) std::lround(id(brightness_level) * 100);
+        lv_slider_set_value(id(brightness_slider), brightness, LV_ANIM_OFF);
+        ui::textf(id(brightness_value), "%d%%", brightness);
+        ui::checked(id(alert_screen_switch), id(keep_screen_on_air_alert));
+    - light.turn_on:
+        id: backlight
+        brightness: !lambda return id(brightness_level);
+    - script.execute: update_link_status
+    - script.execute: render_idle_settings
+    # The boot screen otherwise waits on the API forever: if Home Assistant
+    # never answers, the user has no way to tell why.
+    - delay: 10s
+    - if:
+        condition:
+          lambda: 'return !id(api_connected);'
+        then:
+        - lvgl.label.update:
+            id: boot_screen_status
+            text: "No connection to Home Assistant\ntap to continue"
+
+image:
+- platform: file
+  file: https://esphome.io/favicon-512x512.png
+  id: boot_logo
+  resize: 200x200
+  type: RGB565
+  transparency: alpha_channel

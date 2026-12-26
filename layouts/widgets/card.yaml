@@ -1,0 +1,6 @@
+# Settings common to every static card.
+bg_color: ${color_surface}
+bg_opa: COVER
+radius: 16
+scrollable: false
+clickable: false

@@ -1,0 +1,17 @@
+# required vars: index, page, icon, name
+id: nav_${page}
+x: ${index * 80}
+y: 0
+width: 80
+height: 60
+radius: 0
+bg_opa: TRANSP
+text_color: ${color_muted}
+checked:
+  bg_opa: TRANSP
+  text_color: ${color_on}
+on_short_click:
+- lvgl.page.show: ${page}
+widgets:
+- label: { align: TOP_MID, y: 7, text_font: icons, text: "${icon}" }
+- label: { align: BOTTOM_MID, y: -7, text_font: text_sm, text: "${name}" }

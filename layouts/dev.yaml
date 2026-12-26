@@ -1,0 +1,102 @@
+# Development aid: buttons that open any page from the device's web page, for
+# use with the driver's /screenshot. Included only when working on the UI.
+button:
+- platform: template
+  name: "Dev home"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: home
+- platform: template
+  name: "Dev rooms"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: rooms
+- platform: template
+  name: "Dev climate"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: climate
+- platform: template
+  name: "Dev energy"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: energy
+- platform: template
+  name: "Dev air_alerts"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: air_alerts
+- platform: template
+  name: "Dev settings"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: settings
+- platform: template
+  name: "Dev dial"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis(); id(open_dial).execute(1);'
+- platform: template
+  name: "Dev lamp"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - script.execute: render_lamp
+  - lvgl.page.show: lamp
+# Yellow, red, then back to safe. Display only; the next real update from
+# Home Assistant overrides it.
+- platform: template
+  name: "Dev next alert level"
+  on_press:
+  - lambda: |-
+      static int step = 0;
+      step = (step + 1) % 3;
+      id(last_touch_time) = millis();
+      id(air_alert_status).publish_state(step != 0); // opens the alert page, like a real one
+      id(air_alert_level).publish_state(step == 1 ? "yellow" : step == 2 ? "red" : "safe");
+# Display only, until the next real update.
+- platform: template
+  name: "Dev battery source"
+  on_press:
+  - lambda: |-
+      id(last_touch_time) = millis();
+      id(source_state).publish_state("offgrid");
+      id(battery_power).publish_state(-820);
+# Exercise the idle logic without waiting. "Dev idle mode" steps the real,
+# saved setting: three presses bring it back.
+- platform: template
+  name: "Dev idle now"
+  on_press:
+  - lambda: id(last_touch_time) = millis() - 3600000;
+- platform: template
+  name: "Dev idle mode"
+  on_press:
+  - lambda: |-
+      id(last_touch_time) = millis();
+      id(idle_mode) = (id(idle_mode) + 1) % 3;
+      ESP_LOGI("dev", "idle_mode %d", id(idle_mode));
+  - script.execute: render_idle_settings
+- platform: template
+  name: "Dev night"
+  on_press:
+  - lambda: |-
+      static bool forced = false;
+      forced = !forced;
+      const int hour = id(ha_time).now().hour;
+      id(night_from) = forced ? hour : (hour + 2) % 24;
+      id(night_until) = forced ? hour + 1 : (hour + 3) % 24;
+- platform: template
+  name: "Dev touch" # what a tap does, see on_touch / on_release
+  on_press:
+  - script.execute: wake_display
+  - lvgl.resume:
+- platform: template
+  name: "Dev screen off"
+  on_press:
+  - script.execute: turn_off_display
+- platform: template
+  name: "Dev alert hold" # the real, saved setting: press again to restore
+  on_press:
+  - script.execute: toggle_air_alert_screen
+- platform: template
+  name: "Dev move clock"
+  on_press:
+  - script.execute: move_screensaver

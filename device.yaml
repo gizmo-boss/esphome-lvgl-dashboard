@@ -7,6 +7,9 @@ esp32:
   flash_size: 16MB
   framework:
     type: esp-idf
+    advanced:
+      # -O2 instead of -Os: LVGL rendering is pure CPU work and flash is ample.
+      compiler_optimization: PERF
     sdkconfig_options:
       CONFIG_ESP32S3_DEFAULT_CPU_FREQ_240: y
       CONFIG_ESP32S3_DATA_CACHE_64KB: y
@@ -38,26 +41,34 @@ light:
     platform: monochromatic
     output: gpio_backlight_pwm
     restore_mode: ALWAYS_ON
+    default_transition_length: 200ms
+
+external_components:
+  - source:
+      type: local
+      path: components
 
 display:
   - id: main_display
-    platform: qspi_dbi
-    dimensions:
-      height: 480
-      width: 320
-    model: JC4832W535
+    # Local driver, see components/axs15231_frame. The panel needs whole
+    # frames, so the driver assembles them itself; LVGL only renders what
+    # changed. Depends on update_when_display_idle in layouts/main.yaml.
+    platform: axs15231_frame
     data_rate: 40MHz
     cs_pin:
       number: 45
       ignore_strapping_warning: true
-    draw_from_origin: true
-    update_interval: never
-    auto_clear_enabled: false
+    # Logs average render and send times every 10 s while the screen changes.
+    log_stats: ${display_log_stats}
+    # http://<device>/screenshot, for UI work
+    screenshot: ${display_screenshot}
 
 touchscreen:
   - id: main_touchscreen
     platform: axs15231
     touch_timeout: 50ms
+    # Don't poll faster or raise the I2C clock: the controller then returns
+    # empty reads mid-press, and each one counts as a release (repeat clicks).
     update_interval: 50ms
     address: 0x3B
     on_touch:
@@ -69,12 +80,12 @@ touchscreen:
             touch.x_raw,
             touch.y_raw
           );
-      # Wake the backlight only. LVGL is left paused so this press is
+      # Wake the backlight only. LVGL is left (or, on the clock, put) paused so this press is
       # swallowed: Touchscreen::loop() runs LVTouchListener::update() before
       # firing on_touch, so touch_pressed_ was already latched to false.
       - if:
           condition:
-            lambda: 'return !id(display_on);'
+            lambda: 'return !id(display_on) || id(saver_shown);'
           then:
             - script.execute: wake_display
     # Resume LVGL once the finger is lifted. Doing it here rather than in

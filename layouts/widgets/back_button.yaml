@@ -1,0 +1,8 @@
+x: 12
+y: 12
+width: 48
+height: 48
+on_click:
+- script.execute: go_back
+widgets:
+- label: { align: CENTER, text_font: icons, text: "\U000F0141" }

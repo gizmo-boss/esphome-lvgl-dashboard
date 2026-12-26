@@ -1,0 +1,12 @@
+# required vars: index, mode (as Home Assistant names it), icon, name, color
+id: dial_mode_${mode}
+x: ${12 + index * 60}
+y: 346
+width: 56
+height: 60
+checked: { bg_color: "${color}" }
+on_short_click:
+- script.execute: { id: set_climate_mode, mode: "${mode}" }
+widgets:
+- label: { align: TOP_MID, y: 7, text_font: icons, text: "${icon}" }
+- label: { align: BOTTOM_MID, y: -6, text_font: text_sm, text: "${name}" }

@@ -1,0 +1,113 @@
+sensor:
+- id: power
+  platform: homeassistant
+  entity_id: sensor.apartment_power_input_phase_a_power
+  on_value:
+  - lambda: |-
+      ui::number(id(power_value), "%.1f", x);
+  - script.execute: render_home_power
+- id: voltage
+  platform: homeassistant
+  entity_id: sensor.apartment_power_input_phase_a_voltage
+  on_value:
+  - lambda: |-
+      ui::number(id(voltage_value), "%.0f", x);
+- id: battery_soc
+  platform: homeassistant
+  entity_id: sensor.40517480283_battery_soc
+  on_value:
+  - lambda: |-
+      const int percent = std::isnan(x) ? 0 : (int) std::round(x);
+      ui::number(id(battery_soc_value), "%.0f%%", x);
+      ui::number(id(home_battery), "%.0f%%", x);
+      const uint32_t color = percent >= 60 ? ${color_ok} : percent >= 30 ? ${color_on} : ${color_danger};
+      for (auto *bar : {id(battery_bar), id(home_battery_bar)}) {
+        lv_bar_set_value(bar, percent, LV_ANIM_OFF);
+        ui::bg_color(bar, color, LV_PART_INDICATOR);
+      }
+- id: battery_voltage
+  platform: homeassistant
+  entity_id: sensor.40517480283_battery_voltage
+  on_value:
+  - lambda: |-
+      ui::number(id(battery_voltage_value), "%.1f", x);
+- id: battery_power
+  platform: homeassistant
+  entity_id: sensor.40517480283_battery_power
+  on_value:
+  - lambda: |-
+      // Charging is positive, discharging negative.
+      ui::number(id(battery_power_value), x > 0 ? "+%.0f" : "%.0f", std::round(x));
+      ui::text_color(id(battery_power_value), x > 0 ? ${color_ok} : x < 0 ? ${color_on} : ${color_text});
+  - script.execute: render_home_power
+- id: battery_energy_remaining
+  platform: homeassistant
+  entity_id: sensor.battery_energy_remaining_2
+  on_value:
+  - lambda: |-
+      if (std::isnan(x) || x == 0) {
+        ui::text(id(battery_energy_value), " ");
+      } else {
+        ui::textf(id(battery_energy_value), "%.0f Wh remaining", x);
+      }
+
+text_sensor:
+- id: source_state # bypass = grid, offgrid = battery
+  platform: homeassistant
+  entity_id: sensor.pv1800_work_state_duration
+  attribute: current_state
+  on_value:
+  - lambda: |-
+      const bool grid = x == "bypass", battery = x == "offgrid";
+      ui::text(id(source_value), grid ? "Source: Grid" : battery ? "Source: Battery" : "Source: --");
+      ui::text(id(source_icon), grid ? "\U000F0D3E" : battery ? "\U000F0079" : "\U000F0028");
+      ui::text_color(id(source_icon), grid ? ${color_on} : battery ? ${color_ok} : ${color_muted});
+  - script.execute: render_home_power
+- id: source_duration
+  platform: homeassistant
+  entity_id: sensor.pv1800_work_state_duration
+  attribute: duration_human
+  on_value:
+  - lambda: |-
+      ui::text(id(source_time), x.empty() ? " " : x.c_str());
+- id: battery_status
+  platform: homeassistant
+  entity_id: sensor.battery_time_dynamic_2
+  attribute: status
+  on_value:
+  - script.execute: render_battery_time
+- id: battery_time
+  platform: homeassistant
+  entity_id: sensor.battery_time_dynamic_2
+  on_value:
+  - script.execute: render_battery_time
+
+script:
+# The tile on Home. On battery the grid gives nothing, so the top row shows
+# what is drawn from the battery instead. The source in use has a coloured icon.
+- id: render_home_power
+  then:
+  - lambda: |-
+      const std::string &source = id(source_state).state;
+      const bool grid = source == "bypass", battery = source == "offgrid";
+      ui::text(id(home_power_icon), battery ? "\U000F140B" : "\U000F0D3E");
+      ui::text_color(id(home_power_icon), grid ? ${color_on} : ${color_muted});
+      ui::text_color(id(home_battery_icon), battery ? ${color_ok} : ${color_muted});
+      ui::text(id(home_power_label), battery ? "Load" : "Grid");
+      float kw = id(power).state;
+      if (battery) {
+        const float watts = id(battery_power).state; // negative while discharging
+        kw = watts > 0 ? 0 : std::fabs(watts) / 1000;
+      }
+      ui::number(id(home_power), kw < 10 ? "%.2f kW" : "%.1f kW", kw);
+- id: render_battery_time
+  then:
+  - lambda: |-
+      const std::string &status = id(battery_status).state, &time = id(battery_time).state;
+      const bool charging = status == "Charging", discharging = status == "Discharging";
+      ui::text(id(battery_status_value), status.empty() ? "--" : status.c_str());
+      ui::text_color(id(battery_status_value),
+                     charging ? ${color_ok} : discharging ? ${color_on} : ${color_muted});
+      ui::text(id(battery_time_label), charging ? "Time to full" : discharging ? "Time to empty" : " ");
+      ui::text(id(battery_time_value),
+               !charging && !discharging ? " " : time.empty() ? "--" : time.c_str());

@@ -1,0 +1,28 @@
+id: boot_screen
+width: 100%
+height: 100%
+bg_color: ${color_bg}
+bg_opa: COVER
+scrollable: false
+on_press:
+- lvgl.widget.hide: boot_screen
+widgets:
+- image: { src: boot_logo, align: CENTER, y: -40 }
+- spinner:
+    align: CENTER
+    y: 95
+    height: 50
+    width: 50
+    spin_time: 1s
+    arc_length: 60deg
+    arc_width: 8
+    arc_color: ${color_surface_alt}
+    indicator: { arc_color: "${color_on}", arc_width: 8 }
+- label:
+    id: boot_screen_status
+    align: CENTER
+    y: 150
+    text: " "
+    text_align: CENTER
+    text_font: text_md
+    text_color: ${color_muted}

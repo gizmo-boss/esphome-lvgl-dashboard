@@ -1,0 +1,5 @@
+# Room headers and device tiles come from layouts/devices/.
+id: rooms
+<<: !include ../widgets/page.yaml
+on_load:
+- script.execute: { id: show_nav, tab: 1 }

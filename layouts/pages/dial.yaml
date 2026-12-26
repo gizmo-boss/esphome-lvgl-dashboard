@@ -1,0 +1,76 @@
+# One climate device in full: dial, mode, fan speed. Which one is dial_index.
+id: dial
+<<: !include ../widgets/page.yaml
+on_load:
+- script.execute: hide_nav
+widgets:
+- button:
+    <<: !include ../widgets/back_button.yaml
+- label: { id: dial_name, x: 72, y: 23, text_font: text_lg, text: " " }
+- label: { id: dial_status, align: TOP_RIGHT, x: -14, y: 27, text_font: text_md, text: " " }
+- arc:
+    id: dial_arc
+    x: 48
+    y: 68
+    width: 224
+    height: 224
+    min_value: 16
+    max_value: 30
+    value: 16
+    start_angle: 135
+    end_angle: 45
+    adjustable: true
+    arc_width: 18
+    arc_color: ${color_surface_alt}
+    indicator: { arc_width: 18, arc_color: "${color_muted}" }
+    knob: { bg_color: "${color_text}", pad_all: 4 }
+    on_value:
+    - script.execute: { id: set_climate_target, index: !lambda "return id(dial_index);", temp: !lambda "return (int) x;" }
+- label: { align: TOP_MID, y: 116, text_font: text_sm, text_color: "${color_muted}", text: "Target" }
+- label: { id: dial_target, align: TOP_MID, x: 6, y: 134, text_font: num_big, text: "--" }
+- label: { id: dial_now, align: TOP_MID, y: 212, text_font: text_md, text_color: "${color_muted}", text: " " }
+- button:
+    x: 12
+    y: 280
+    width: 56
+    height: 56
+    on_short_click:
+    - script.execute: { id: step_climate_target, index: !lambda "return id(dial_index);", delta: -1 }
+    widgets:
+    - label: { align: CENTER, text_font: icons, text: "\U000F0374" }
+- button:
+    x: 252
+    y: 280
+    width: 56
+    height: 56
+    on_short_click:
+    - script.execute: { id: step_climate_target, index: !lambda "return id(dial_index);", delta: 1 }
+    widgets:
+    - label: { align: CENTER, text_font: icons, text: "\U000F0415" }
+- button:
+    <<: !include { file: ../widgets/mode_button.yaml, vars: { index: 0, mode: "off", icon: "\U000F0425", name: "Off", color: "${color_muted}" } }
+- button:
+    <<: !include { file: ../widgets/mode_button.yaml, vars: { index: 1, mode: "cool", icon: "\U000F0717", name: "Cool", color: "${color_cool}" } }
+- button:
+    <<: !include { file: ../widgets/mode_button.yaml, vars: { index: 2, mode: "heat", icon: "\U000F0238", name: "Heat", color: "${color_heat}" } }
+- button:
+    <<: !include { file: ../widgets/mode_button.yaml, vars: { index: 3, mode: "auto", icon: "\U000F006A", name: "Auto", color: "${color_auto}" } }
+- button:
+    <<: !include { file: ../widgets/mode_button.yaml, vars: { index: 4, mode: "fan_only", icon: "\U000F0210", name: "Fan", color: "${color_text}" } }
+- obj:
+    id: dial_fan_row
+    x: 12
+    y: 416
+    width: 296
+    height: 48
+    scrollable: false
+    widgets:
+    - label: { align: LEFT_MID, text_font: text_sm, text_color: "${color_muted}", text: "Fan" }
+    - button:
+        <<: !include { file: ../widgets/fan_button.yaml, vars: { index: 0, fan: "low", name: "Low" } }
+    - button:
+        <<: !include { file: ../widgets/fan_button.yaml, vars: { index: 1, fan: "medium", name: "Med" } }
+    - button:
+        <<: !include { file: ../widgets/fan_button.yaml, vars: { index: 2, fan: "high", name: "High" } }
+    - button:
+        <<: !include { file: ../widgets/fan_button.yaml, vars: { index: 3, fan: "auto", name: "Auto" } }

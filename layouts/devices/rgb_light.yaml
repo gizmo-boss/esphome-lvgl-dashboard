@@ -1,0 +1,62 @@
+# An RGB lamp: like a switch, plus the lamp page when its tile is held. The
+# lit tile takes the lamp's own colour.
+# required vars: uid, entity, name, row (room, 0-3), x, w
+lvgl:
+  pages:
+  - id: !extend rooms
+    widgets:
+    - button:
+        id: ${uid}_tile
+        x: ${x}
+        y: ${36 + row * 100}
+        width: ${w}
+        height: 66
+        on_short_click:
+        - homeassistant.service:
+            action: light.toggle
+            data: { entity_id: "${entity}" }
+        on_long_press:
+        - lambda: |-
+            id(lamp_entity) = "${entity}";
+            ui::text(id(lamp_name), "${name}");
+            ui::checked(id(lamp_power), id(${uid}_state).state);
+            // Off, the lamp reports neither, and the last known values stay.
+            const float brightness = id(${uid}_brightness).state;
+            if (brightness >= 1 && brightness <= 255)
+              id(lamp_brightness) = std::max(1, (int) std::lround(brightness * 100 / 255));
+            ui::parse_hs(id(${uid}_hs).state, id(lamp_hue), id(lamp_saturation));
+        - script.execute: render_lamp
+        - lvgl.page.show: lamp
+        widgets:
+        - label: { x: 10, y: 8, text_font: icons, text: "\U000F0335" }
+        - label: { align: TOP_RIGHT, x: -8, y: 8, text_font: icons, text: "\U000F01D8" }
+        - label: { align: BOTTOM_LEFT, x: 10, y: -8, text_font: text_md, text: "${name}" }
+
+binary_sensor:
+- id: ${uid}_state
+  platform: homeassistant
+  entity_id: ${entity}
+  trigger_on_initial_state: true
+  on_state:
+  - lambda: |-
+      ui::checked(id(${uid}_tile), x);
+      if (id(lamp_entity) == "${entity}")
+        ui::checked(id(lamp_power), x);
+  - script.execute: count_lights
+
+sensor:
+- id: ${uid}_brightness
+  platform: homeassistant
+  entity_id: ${entity}
+  attribute: brightness
+
+text_sensor:
+- id: ${uid}_hs
+  platform: homeassistant
+  entity_id: ${entity}
+  attribute: hs_color
+  on_value:
+  - lambda: |-
+      int hue, saturation;
+      if (ui::parse_hs(x, hue, saturation))
+        ui::bg_color(id(${uid}_tile), ui::lamp_color(hue, saturation), LV_PART_MAIN | LV_STATE_CHECKED);

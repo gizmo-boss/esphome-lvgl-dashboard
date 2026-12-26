@@ -1,0 +1,74 @@
+id: settings
+<<: !include ../widgets/page.yaml
+on_load:
+- script.execute: hide_nav
+widgets:
+- button:
+    <<: !include ../widgets/back_button.yaml
+- label: { x: 72, y: 23, text_font: text_lg, text: "Settings" }
+- obj:
+    <<: !include ../widgets/card.yaml
+    x: 12
+    y: 70
+    width: 296
+    height: 78
+    widgets:
+    - label: { x: 14, y: 11, text_font: text_md, text: "Screen brightness" }
+    - label: { id: brightness_value, align: TOP_RIGHT, x: -14, y: 11, text_font: text_md, text_color: "${color_muted}", text: " " }
+    - slider:
+        id: brightness_slider
+        x: 22
+        y: 46
+        width: 252
+        height: 18
+        min_value: 10
+        max_value: 100
+        value: 100
+        on_value:
+        - light.turn_on:
+            id: backlight
+            brightness: !lambda return x / 100.0;
+            transition_length: 0s # follow the finger
+        - lambda: |-
+            id(brightness_level) = x / 100.0;
+            ui::textf(id(brightness_value), "%d%%", (int) x);
+- obj:
+    <<: !include ../widgets/card.yaml
+    x: 12
+    y: 156
+    width: 296
+    height: 104
+    widgets:
+    - label: { x: 14, y: 20, text_font: text_sm, text: "When idle" }
+    - label: { x: 14, y: 66, text_font: text_sm, text: "After" }
+    - button:
+        <<: !include { file: ../widgets/segment.yaml, vars: { uid: idle_stay, x: 84, y: 8, w: 66, name: Stay on, set: "id(idle_mode) = 0" } }
+    - button:
+        <<: !include { file: ../widgets/segment.yaml, vars: { uid: idle_clock, x: 153, y: 8, w: 66, name: Clock, set: "id(idle_mode) = 1" } }
+    - button:
+        <<: !include { file: ../widgets/segment.yaml, vars: { uid: idle_off, x: 222, y: 8, w: 66, name: Turn off, set: "id(idle_mode) = 2" } }
+    - button:
+        <<: !include { file: ../widgets/segment.yaml, vars: { uid: idle_30, x: 84, y: 56, w: 48, name: 30 s, set: "id(idle_timeout) = 30" } }
+    - button:
+        <<: !include { file: ../widgets/segment.yaml, vars: { uid: idle_60, x: 136, y: 56, w: 48, name: 1 min, set: "id(idle_timeout) = 60" } }
+    - button:
+        <<: !include { file: ../widgets/segment.yaml, vars: { uid: idle_300, x: 188, y: 56, w: 48, name: 5 min, set: "id(idle_timeout) = 300" } }
+    - button:
+        <<: !include { file: ../widgets/segment.yaml, vars: { uid: idle_600, x: 240, y: 56, w: 48, name: 10 min, set: "id(idle_timeout) = 600" } }
+- button:
+    <<: !include { file: ../widgets/setting_toggle.yaml, vars: { uid: night_mode, y: 268, title: Night mode, hint: "Clock off from ${'%02d' % (night_start|int)}:00 to ${'%02d' % (night_end|int)}:00", script: toggle_night_mode } }
+- button:
+    <<: !include { file: ../widgets/setting_toggle.yaml, vars: { uid: alert_screen, y: 332, title: Stay on during air alerts, hint: Opens the alert screen, script: toggle_air_alert_screen } }
+- button:
+    x: 12
+    y: 396
+    width: 296
+    height: 44
+    radius: 16
+    on_click:
+    - script.execute: turn_off_display
+    widgets:
+    - label: { align: LEFT_MID, x: 14, text_font: icons, text: "\U000F0594" }
+    - label: { align: LEFT_MID, x: 48, text_font: text_md, text: "Turn screen off now" }
+- label: { id: ha_status_icon, x: 14, y: 448, text_font: icons, text_color: "${color_danger}", text: "\U000F05A9" }
+- label: { id: ha_status_value, x: 48, y: 452, text_font: text_sm, text_color: "${color_muted}", text: "Connecting..." }

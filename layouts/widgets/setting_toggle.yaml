@@ -1,0 +1,23 @@
+# required vars: uid, y, title, hint, script
+x: 12
+y: ${y}
+width: 296
+height: 56
+radius: 16
+on_click:
+- script.execute: ${script}
+widgets:
+- label: { x: 14, y: 8, text_font: text_md, text: "${title}" }
+- label: { x: 14, y: 31, text_font: text_sm, text_color: "${color_muted}", text: "${hint}" }
+- switch:
+    id: ${uid}_switch
+    align: RIGHT_MID
+    x: -14
+    width: 52
+    height: 30
+    clickable: false # the whole row is the button
+    bg_color: ${color_surface_alt}
+    checked: { bg_color: "${color_surface_alt}" }
+    indicator:
+      checked: { bg_color: "${color_switch_on}" }
+    knob: { bg_color: "${color_text}" }
