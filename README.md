@@ -246,6 +246,7 @@ Turn both off afterwards, since anyone on your network can use them.
 | A value shows `--` | The entity is unavailable or has another name in Home Assistant |
 | "Home Assistant unreachable" in Settings | Check the API key and that the device is added in Home Assistant |
 | No Wi-Fi | Check `secrets.yaml`; the board supports 2.4 GHz only |
+| The panel restarts by itself | Look at the **Reset Reason** sensor in Home Assistant. `power-on event` means it lost power: don't share its supply with an LED strip |
 | One tap counts as several | Keep the touch `update_interval` at 50 ms and don't raise the I²C clock |
 | Black screen | Touch it, it may just be asleep. Otherwise check the PSRAM mode (octal) and the pinout |
 

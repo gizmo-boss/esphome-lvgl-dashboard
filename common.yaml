@@ -54,6 +54,8 @@ api:
           - script.execute: update_link_status
     - logger.log: "Client disconnected"
 
+debug: # for the reset_reason sensor below
+
 button:
   - platform: restart
     name: Restart
@@ -85,6 +87,11 @@ sensor:
     update_interval: 60s
 
 text_sensor:
+  # Why the panel last restarted: a crash, power, or which part asked for it.
+  - platform: debug
+    reset_reason:
+      name: Reset Reason
+      entity_category: diagnostic
   - platform: wifi_info
     ip_address:
       name: IP Address

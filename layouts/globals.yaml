@@ -64,6 +64,9 @@
 # --- Lamp page: the lamp it currently controls ---
 - id: lamp_entity
   type: std::string
+- id: lamp_changed_at # millis() of the last change made on the page
+  type: uint32_t
+  initial_value: '0'
 - id: lamp_hue
   type: int
   initial_value: '30'

@@ -20,12 +20,8 @@ lvgl:
             id(lamp_entity) = "${entity}";
             ui::text(id(lamp_name), "${name}");
             ui::checked(id(lamp_power), id(${uid}_state).state);
-            // Off, the lamp reports neither, and the last known values stay.
-            const float brightness = id(${uid}_brightness).state;
-            if (brightness >= 1 && brightness <= 255)
-              id(lamp_brightness) = std::max(1, (int) std::lround(brightness * 100 / 255));
-            ui::parse_hs(id(${uid}_hs).state, id(lamp_hue), id(lamp_saturation));
-        - script.execute: render_lamp
+            id(lamp_changed_at) = millis() - 60000; // nothing of ours is on its way
+        - script.execute: show_${uid}
         - lvgl.page.show: lamp
         widgets:
         - label: { x: 10, y: 8, text_font: icons, text: "\U000F0335" }
@@ -44,11 +40,47 @@ binary_sensor:
         ui::checked(id(lamp_power), x);
   - script.execute: count_lights
 
+# While off, the lamp reports neither colour nor brightness, so remember the
+# last ones, also across restarts.
+globals:
+- id: ${uid}_last_hue
+  type: int
+  restore_value: yes
+  initial_value: '30'
+- id: ${uid}_last_saturation
+  type: int
+  restore_value: yes
+  initial_value: '80'
+- id: ${uid}_last_brightness # percent
+  type: int
+  restore_value: yes
+  initial_value: '100'
+
+script:
+# Bring the lamp page in line with the lamp, unless it shows another one or
+# was used a moment ago: reports then still trail behind the finger.
+- id: show_${uid}
+  then:
+  - if:
+      condition:
+        lambda: return id(lamp_entity) == "${entity}" && millis() - id(lamp_changed_at) > 3000;
+      then:
+      - lambda: |-
+          id(lamp_hue) = id(${uid}_last_hue);
+          id(lamp_saturation) = id(${uid}_last_saturation);
+          id(lamp_brightness) = id(${uid}_last_brightness);
+      - script.execute: render_lamp
+
 sensor:
 - id: ${uid}_brightness
   platform: homeassistant
   entity_id: ${entity}
   attribute: brightness
+  on_value:
+  - lambda: |-
+      if (x >= 1 && x <= 255)
+        id(${uid}_last_brightness) = std::max(1, (int) std::lround(x * 100 / 255));
+  - script.execute: show_${uid}
 
 text_sensor:
 - id: ${uid}_hs
@@ -57,6 +89,7 @@ text_sensor:
   attribute: hs_color
   on_value:
   - lambda: |-
-      int hue, saturation;
-      if (ui::parse_hs(x, hue, saturation))
-        ui::bg_color(id(${uid}_tile), ui::lamp_color(hue, saturation), LV_PART_MAIN | LV_STATE_CHECKED);
+      if (ui::parse_hs(x, id(${uid}_last_hue), id(${uid}_last_saturation)))
+        ui::bg_color(id(${uid}_tile), ui::lamp_color(id(${uid}_last_hue), id(${uid}_last_saturation)),
+                     LV_PART_MAIN | LV_STATE_CHECKED);
+  - script.execute: show_${uid}

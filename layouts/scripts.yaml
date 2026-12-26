@@ -167,6 +167,7 @@
     brightness: int
   then:
   - lambda: |-
+      id(lamp_changed_at) = millis();
       id(lamp_brightness) = brightness;
       ui::textf(id(lamp_brightness_value), "%d%%", brightness);
   - script.execute:
@@ -176,7 +177,9 @@
 
 - id: lamp_color_changed
   then:
-  - lambda: ui::bg_color(id(lamp_preview), ui::lamp_color(id(lamp_hue), id(lamp_saturation)));
+  - lambda: |-
+      id(lamp_changed_at) = millis();
+      ui::bg_color(id(lamp_preview), ui::lamp_color(id(lamp_hue), id(lamp_saturation)));
   - script.execute:
       id: send_lamp_color
       entity: !lambda return id(lamp_entity);
