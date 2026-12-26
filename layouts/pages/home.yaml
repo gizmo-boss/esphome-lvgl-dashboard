@@ -81,11 +81,11 @@ widgets:
     - lvgl.page.show: energy
     widgets:
     # Top row: grid power, or the load while on battery. See render_home_power.
-    - label: { id: home_power_icon, x: 10, y: 9, text_font: icons, text_color: "${color_muted}", text: "\U000F0D3E" }
-    - label: { id: home_power_label, x: 38, y: 13, text_font: text_sm, text_color: "${color_muted}", text: "Grid" }
-    - label: { id: home_power, align: TOP_RIGHT, x: -12, y: 12, text_font: text_md, text: "--" }
-    - label: { id: home_battery_icon, x: 10, y: 37, text_font: icons, text_color: "${color_muted}", text: "\U000F0079" }
-    - label: { x: 38, y: 41, text_font: text_sm, text_color: "${color_muted}", text: "Battery" }
-    - label: { id: home_battery, align: TOP_RIGHT, x: -12, y: 40, text_font: text_md, text: "--" }
-    - bar: { id: home_battery_bar, x: 12, y: 70, width: 119, height: 6, radius: 3, clickable: false, indicator: { radius: 3 } }
+    - label: { id: home_power_icon, x: 7, y: 9, text_font: icons, text_color: "${color_muted}", text: "\U000F0D3E" }
+    - label: { id: home_power_label, x: 33, y: 13, text_font: text_sm, text_color: "${color_muted}", text: "Grid" }
+    - label: { id: home_power, align: TOP_RIGHT, x: -10, y: 12, text_font: text_md, text: "--" }
+    - label: { id: home_battery_icon, x: 7, y: 37, text_font: icons, text_color: "${color_muted}", text: "\U000F0079" }
+    - label: { x: 33, y: 41, text_font: text_sm, text_color: "${color_muted}", text: "Battery" }
+    - label: { id: home_battery, align: TOP_RIGHT, x: -10, y: 40, text_font: text_md, text: "--" }
+    - bar: { id: home_battery_bar, x: 10, y: 70, width: 123, height: 6, radius: 3, clickable: false, indicator: { radius: 3 } }
 # The room temperatures below come from layouts/devices/room.yaml.

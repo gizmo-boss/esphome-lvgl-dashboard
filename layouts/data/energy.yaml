@@ -99,7 +99,7 @@ script:
         const float watts = id(battery_power).state; // negative while discharging
         kw = watts > 0 ? 0 : std::fabs(watts) / 1000;
       }
-      ui::number(id(home_power), "%.1f kW", kw);
+      ui::number(id(home_power), kw < 10 ? "%.2f kW" : "%.1f kW", kw);
 - id: render_battery_time
   then:
   - lambda: |-
