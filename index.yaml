@@ -4,6 +4,9 @@ esphome:
 
 substitutions:
   home_page: bedroom
+  display_log_stats: "true" # set to "false" once performance is settled
+  # How long a slider or arc must rest before its value is sent to HA.
+  control_send_delay: 250ms
   # Design tokens. Defined at the top level so every page, widget, theme and
   # lambda in the tree can reference them as ${color_*}.
   <<: !include layouts/tokens.yaml

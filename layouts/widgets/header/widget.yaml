@@ -38,7 +38,7 @@ obj: # title bar
       - label:
           id: wifi_icon
           align: RIGHT_MID
-          x: -95 # RESOLUTION-SPECIFIC (clock width + padding)
+          x: -66 # RESOLUTION-SPECIFIC (clock width + padding)
           text: "\U000F05A9"
           text_font: mdi_sm
           text_color: ${color_danger}

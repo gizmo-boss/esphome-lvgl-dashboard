@@ -25,8 +25,21 @@ binary_sensor:
             - lvgl.widget.show:
                 - ${uid}_icon_circle_off
 
+# Current brightness and colour, read by show_light_control so that the panel
+# opens on the lamp's real state. Unavailable while the lamp is off.
+sensor:
+  - id: ${uid}_brightness_sensor
+    platform: homeassistant
+    entity_id: ${entity_id}
+    attribute: brightness
+
 # Text sensor for RGB color
 text_sensor:
+  - id: ${uid}_hs_sensor
+    platform: homeassistant
+    entity_id: ${entity_id}
+    attribute: hs_color
+
   - id: ${uid}_rgb_sensor
     platform: homeassistant
     entity_id: ${entity_id}

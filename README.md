@@ -196,6 +196,8 @@ HomeAssistant_Display/
 ├── device.yaml             # Hardware configuration (ESP32-S3, display, touch)
 ├── common.yaml             # WiFi, API, sensors, OTA config
 ├── secrets.yaml            # Credentials (not committed to git)
+├── components/
+│   └── axs15231_frame/     # Display driver: partial rendering, whole-frame transfer
 │
 └── layouts/
     ├── main.yaml           # LVGL layout orchestrator

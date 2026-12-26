@@ -24,10 +24,16 @@ script: !include scripts.yaml
 lvgl:
   default_font: roboto_md
   theme: !include themes/main.yaml
-  # This qspi_dbi panel doesn't reliably apply partial-window updates, which
-  # is why content stayed blank until something forced a full frame (e.g. a
-  # touch). Redrawing the whole frame every time avoids relying on that.
-  full_refresh: true
+  # The panel doesn't reliably apply partial-window updates and needs whole
+  # frames. The display driver takes care of that by assembling them itself,
+  # so LVGL can render only the areas that changed (no full_refresh).
+  # This option is required: it makes LVGL call the driver after each refresh
+  # and wait for the transfer to finish before drawing again.
+  update_when_display_idle: true
+  # 1/8 of the screen, small enough to live in fast internal RAM.
+  buffer_size: 12%
+  on_draw_start:
+  - lambda: id(main_display).mark_render_start();
   top_layer:
     widgets:
     - <<: !include { file: widgets/header/widget.yaml, vars: { <<: *nav_widget_vars } }

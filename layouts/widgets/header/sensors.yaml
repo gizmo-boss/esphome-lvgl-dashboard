@@ -5,13 +5,13 @@ time:
       - lvgl.label.update:
           id: nav_clock
           text:
-            time_format: "%H:%M:%S"
+            time_format: "%H:%M"
             time: ha_time
     on_time:
-      - seconds: '*'
+      - seconds: 0
         then:
           - lvgl.label.update:
               id: nav_clock
               text:
-                time_format: "%H:%M:%S"
+                time_format: "%H:%M"
                 time: ha_time

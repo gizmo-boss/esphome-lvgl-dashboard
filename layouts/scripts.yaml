@@ -125,11 +125,77 @@
       text: !lambda |-
         if (light_uid == "stylage_light") return "Stylage";
         return "Light Control";
+  # Load the lamp's current state. When it is off Home Assistant reports no
+  # brightness or colour, and the last known values are kept.
+  - lambda: |-
+      if (light_uid == "stylage_light") {
+        const float brightness = id(stylage_light_brightness_sensor).state;
+        if (brightness >= 1 && brightness <= 255)
+          id(current_light_brightness) = (int) brightness;
+        // "(30.0, 100.0)" or "[30.0, 100.0]"
+        float h, s;
+        if (sscanf(id(stylage_light_hs_sensor).state.c_str(), "%*[[(]%f , %f", &h, &s) == 2) {
+          id(current_light_hue) = (int) h;
+          id(current_light_saturation) = (int) s;
+        }
+      }
+      // The lv_* setters don't fire on_value, so nothing is sent back.
+      lv_arc_set_value(id(light_hue_arc), id(current_light_hue));
+      lv_slider_set_value(id(light_brightness_slider), id(current_light_brightness), LV_ANIM_OFF);
+      char buf[8];
+      snprintf(buf, sizeof(buf), "%d%%", id(current_light_brightness) * 100 / 255);
+      lv_label_set_text(id(light_brightness_value), buf);
+  - script.execute: refresh_light_preview
   - lvgl.widget.show: light_control_panel
 
 - id: hide_light_control
   then:
   - lvgl.widget.hide: light_control_panel
+
+# The send_* scripts talk to Home Assistant for the sliders and arcs, which
+# report every step of a drag. `mode: restart` plus the delay means only the
+# value the finger settles on is sent. The entity is a parameter rather than
+# read from the global, so a pending send can't hit a panel opened meanwhile.
+- id: send_light_brightness
+  mode: restart
+  parameters:
+    entity: string
+    brightness: int
+  then:
+  - delay: ${control_send_delay}
+  - homeassistant.service:
+      action: light.turn_on
+      data_template:
+        entity_id: !lambda return entity;
+        brightness: !lambda return std::to_string(brightness);
+
+- id: send_light_color
+  mode: restart
+  parameters:
+    entity: string
+    hue: int
+    saturation: int
+  then:
+  - delay: ${control_send_delay}
+  - homeassistant.service:
+      action: light.turn_on
+      data_template:
+        entity_id: !lambda return entity;
+        hs_color: !lambda |-
+          return "[" + std::to_string(hue) + ", " + std::to_string(saturation) + "]";
+
+- id: send_climate_temp
+  mode: restart
+  parameters:
+    entity: string
+    temp: int
+  then:
+  - delay: ${control_send_delay}
+  - homeassistant.service:
+      action: climate.set_temperature
+      data_template:
+        entity_id: !lambda return entity;
+        temperature: !lambda return std::to_string(temp);
 
 - id: update_light_brightness
   parameters:
@@ -147,11 +213,10 @@
   # Repaint the preview swatch from the same single implementation used by
   # the hue and saturation paths.
   - script.execute: refresh_light_preview
-  - homeassistant.service:
-      action: light.turn_on
-      data_template:
-        entity_id: !lambda return id(current_light_entity);
-        brightness: !lambda return std::to_string(id(current_light_brightness));
+  - script.execute:
+      id: send_light_brightness
+      entity: !lambda return id(current_light_entity);
+      brightness: !lambda return brightness;
 
 - id: update_light_color
   parameters:
@@ -206,12 +271,11 @@
 - id: apply_light_hs_color
   then:
   - script.execute: refresh_light_preview
-  - homeassistant.service:
-      action: light.turn_on
-      data_template:
-        entity_id: !lambda return id(current_light_entity);
-        hs_color: !lambda |-
-          return "[" + std::to_string(id(current_light_hue)) + ", " + std::to_string(id(current_light_saturation)) + "]";
+  - script.execute:
+      id: send_light_color
+      entity: !lambda return id(current_light_entity);
+      hue: !lambda return id(current_light_hue);
+      saturation: !lambda return id(current_light_saturation);
 
 - id: set_light_preset
   parameters:
@@ -329,11 +393,10 @@
         char buf[16];
         snprintf(buf, sizeof(buf), "%d°C", temp);
         return std::string(buf);
-  - homeassistant.service:
-      action: climate.set_temperature
-      data_template:
-        entity_id: !lambda return id(current_climate_entity);
-        temperature: !lambda return std::to_string(id(current_climate_target));
+  - script.execute:
+      id: send_climate_temp
+      entity: !lambda return id(current_climate_entity);
+      temp: !lambda return id(current_climate_target);
 
 - id: adjust_climate_temp
   parameters:
@@ -351,11 +414,10 @@
         char buf[16];
         snprintf(buf, sizeof(buf), "%d°C", id(current_climate_target));
         return std::string(buf);
-  - homeassistant.service:
-      action: climate.set_temperature
-      data_template:
-        entity_id: !lambda return id(current_climate_entity);
-        temperature: !lambda return std::to_string(id(current_climate_target));
+  - script.execute:
+      id: send_climate_temp
+      entity: !lambda return id(current_climate_entity);
+      temp: !lambda return id(current_climate_target);
 
 - id: set_climate_mode
   parameters:
