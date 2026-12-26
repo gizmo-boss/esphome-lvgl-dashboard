@@ -63,6 +63,11 @@ inline void visible(lv_obj_t *obj, bool show) {
   }
 }
 
+// True from hour `from` up to, not including, `until`; may span midnight.
+inline bool within_hours(int hour, int from, int until) {
+  return from <= until ? hour >= from && hour < until : hour >= from || hour < until;
+}
+
 // --- Climate -------------------------------------------------------------
 
 struct Tones {

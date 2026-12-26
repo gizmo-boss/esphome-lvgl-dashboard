@@ -80,12 +80,12 @@ touchscreen:
             touch.x_raw,
             touch.y_raw
           );
-      # Wake the backlight only. LVGL is left paused so this press is
+      # Wake the backlight only. LVGL is left (or, on the clock, put) paused so this press is
       # swallowed: Touchscreen::loop() runs LVTouchListener::update() before
       # firing on_touch, so touch_pressed_ was already latched to false.
       - if:
           condition:
-            lambda: 'return !id(display_on);'
+            lambda: 'return !id(display_on) || id(saver_shown);'
           then:
             - script.execute: wake_display
     # Resume LVGL once the finger is lifted. Doing it here rather than in

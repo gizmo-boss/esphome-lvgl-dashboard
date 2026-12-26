@@ -1,10 +1,19 @@
 # --- Settings, kept across restarts ---
-- id: auto_off_enabled
+# What happens when nobody touches the panel: 0 stay on, 1 clock, 2 turn off.
+- id: idle_mode
+  type: int
+  restore_value: yes
+  initial_value: '2'
+- id: idle_timeout # seconds
+  type: int
+  restore_value: yes
+  initial_value: '60'
+# With the clock as idle_mode, turn the screen off at night instead.
+- id: night_mode
   type: bool
   restore_value: yes
   initial_value: 'true'
-# When true, an active air alert keeps the screen on regardless of
-# auto_off_enabled / the inactivity timeout.
+# When true, an active air alert keeps the screen on whatever idle_mode says.
 - id: keep_screen_on_air_alert
   type: bool
   restore_value: yes
@@ -13,6 +22,22 @@
   type: float
   restore_value: yes
   initial_value: '1.0'
+
+# --- Screen ---
+# The idle clock is the current page (the screen itself may be off).
+- id: saver_shown
+  type: bool
+  initial_value: 'false'
+# The screen went dark for the night by itself; the clock returns afterwards.
+- id: dark_for_night
+  type: bool
+  initial_value: 'false'
+- id: night_from
+  type: int
+  initial_value: ${night_start}
+- id: night_until
+  type: int
+  initial_value: ${night_end}
 
 # --- Navigation ---
 # Tab the "back" button returns to: 0 home, 1 rooms, 2 climate, 3 energy.

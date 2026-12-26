@@ -30,6 +30,9 @@
 - id: turn_off_display
   then:
   - globals.set:
+      id: dark_for_night
+      value: 'false'
+  - globals.set:
       id: display_on
       value: 'false'
   - light.turn_off: backlight
@@ -46,16 +49,71 @@
   - globals.set:
       id: display_on
       value: 'true'
-  - lambda: 'id(last_touch_time) = millis();'
+  - lambda: |-
+      id(last_touch_time) = millis();
+      id(dark_for_night) = false;
+  # On the clock LVGL is running, so pause it here to discard this touch too.
+  - if:
+      condition:
+        lambda: return id(saver_shown);
+      then:
+      - lvgl.page.show: home
+      - lvgl.pause:
   - light.turn_on:
       id: backlight
       brightness: !lambda return id(brightness_level);
 
-- id: toggle_auto_off
+# The idle clock. Also brings it back in the morning, hence the resume.
+- id: show_screensaver
   then:
   - lambda: |-
-      id(auto_off_enabled) = !id(auto_off_enabled);
-      ui::checked(id(auto_off_switch), id(auto_off_enabled));
+      id(display_on) = true;
+      id(dark_for_night) = false;
+  - lvgl.resume:
+  - lvgl.widget.hide: boot_screen
+  - lvgl.page.show: screensaver
+  - light.turn_on:
+      id: backlight
+      brightness: !lambda return std::min(${saver_brightness}f, id(brightness_level));
+      transition_length: 1s
+
+# Glide the clock to a new place. Once a minute rather than all the time, so
+# the panel isn't redrawing constantly and the motion doesn't catch the eye.
+- id: move_screensaver
+  then:
+  - lambda: |-
+      auto glide = [](lv_anim_exec_xcb_t set, int from, int to) {
+        lv_anim_t anim;
+        lv_anim_init(&anim);
+        lv_anim_set_var(&anim, id(saver_box));
+        lv_anim_set_exec_cb(&anim, set);
+        lv_anim_set_values(&anim, from, to);
+        lv_anim_set_duration(&anim, 3000);
+        lv_anim_set_path_cb(&anim, lv_anim_path_ease_in_out);
+        lv_anim_start(&anim);
+      };
+      // The box is 230x150 on a 320x480 screen.
+      glide([](void *obj, int32_t v) { lv_obj_set_x((lv_obj_t *) obj, v); }, lv_obj_get_x(id(saver_box)),
+            8 + random_uint32() % 75);
+      glide([](void *obj, int32_t v) { lv_obj_set_y((lv_obj_t *) obj, v); }, lv_obj_get_y(id(saver_box)),
+            16 + random_uint32() % 299);
+
+- id: render_idle_settings
+  then:
+  - lambda: |-
+      ui::checked(id(idle_stay), id(idle_mode) == 0);
+      ui::checked(id(idle_clock), id(idle_mode) == 1);
+      ui::checked(id(idle_off), id(idle_mode) == 2);
+      ui::checked(id(idle_30), id(idle_timeout) == 30);
+      ui::checked(id(idle_60), id(idle_timeout) == 60);
+      ui::checked(id(idle_300), id(idle_timeout) == 300);
+      ui::checked(id(idle_600), id(idle_timeout) == 600);
+      ui::checked(id(night_mode_switch), id(night_mode));
+
+- id: toggle_night_mode
+  then:
+  - lambda: id(night_mode) = !id(night_mode);
+  - script.execute: render_idle_settings
 
 - id: toggle_air_alert_screen
   then:

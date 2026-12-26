@@ -65,10 +65,12 @@ lvgl:
   - <<: !include pages/lamp.yaml
   - <<: !include pages/air_alerts.yaml
   - <<: !include pages/settings.yaml
+  - <<: !include pages/screensaver.yaml
 
 packages:
   <<: !include devices/index.yaml
   data_energy: !include data/energy.yaml
   data_outdoor: !include data/outdoor.yaml
   data_air_alerts: !include data/air_alerts.yaml
+  data_idle: !include data/idle.yaml
   data_system: !include data/system.yaml

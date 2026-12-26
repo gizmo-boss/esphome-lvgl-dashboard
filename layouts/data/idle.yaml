@@ -1,0 +1,38 @@
+# What the panel does when nobody touches it, see "When idle" in Settings.
+interval:
+- interval: 1s
+  then:
+  - lambda: |-
+      auto now = id(ha_time).now();
+      const bool night = id(night_mode) && now.is_valid() && ui::within_hours(now.hour, id(night_from), id(night_until));
+      auto go_dark = []() {
+        ESP_LOGI("idle", "Night, screen off");
+        id(turn_off_display).execute();
+        id(dark_for_night) = true; // after the script, which clears it
+      };
+
+      if (!id(display_on)) {
+        if (id(dark_for_night) && !night) {
+          ESP_LOGI("idle", "Night is over, showing the clock");
+          id(show_screensaver).execute();
+        }
+        return;
+      }
+      if (id(saver_shown)) {
+        if (night)
+          go_dark();
+        return;
+      }
+      if (id(idle_mode) == 0 || (id(keep_screen_on_air_alert) && id(air_alert_active)))
+        return;
+      if (millis() - id(last_touch_time) < id(idle_timeout) * 1000u)
+        return;
+      if (id(idle_mode) == 2) {
+        ESP_LOGI("idle", "Screen off");
+        id(turn_off_display).execute();
+      } else if (night) {
+        go_dark();
+      } else {
+        ESP_LOGI("idle", "Showing the clock");
+        id(show_screensaver).execute();
+      }

@@ -9,6 +9,11 @@ substitutions:
   display_screenshot: "false" # UI work only, together with `dev` below
   # How long a slider or arc must rest before its value is sent to HA.
   control_send_delay: 250ms
+  # The idle clock. Its brightness is perceived (gamma corrected), 0-1.
+  saver_brightness: "0.25"
+  # Hours of the night mode, when the idle clock goes dark.
+  night_start: "0"
+  night_end: "9"
   # Climate entities by the `index` used in layouts/devices/index.yaml.
   climate_entities: 'std::array<const char *, 3>{"climate.thermostat_thermostat", "climate.c6a1a756", "climate.c6a1ab8f"}'
   # Design tokens. Defined at the top level so every page, widget, theme and

@@ -5,6 +5,11 @@ sensor:
   on_value:
   - lambda: |-
       ui::number(id(outdoor_temp_value), "%.1f°", x);
+      if (std::isnan(x)) {
+        ui::text(id(saver_temp), " ");
+      } else {
+        ui::textf(id(saver_temp), "%.1f°", x);
+      }
 - id: outdoor_humidity
   platform: homeassistant
   entity_id: sensor.outdoor_temperature_humidity

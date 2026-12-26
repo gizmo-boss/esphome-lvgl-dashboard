@@ -25,7 +25,7 @@
   file: { type: gfonts, family: Figtree, weight: 600 }
   size: 64
   bpp: 4
-  glyphs: "-0123456789°%"
+  glyphs: "-0123456789°%:"
 
 - id: icons
   file: &mdi https://github.com/Pictogrammers/pictogrammers.github.io/raw/refs/heads/main/@mdi/font/7.4.47/fonts/materialdesignicons-webfont.ttf

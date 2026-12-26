@@ -1,0 +1,22 @@
+# The idle clock. Any touch returns to Home (see on_touch in device.yaml).
+id: screensaver
+<<: !include ../widgets/page.yaml
+bg_color: 0x000000
+on_load:
+- lambda: id(saver_shown) = true;
+- script.execute: hide_nav
+on_unload:
+- lambda: id(saver_shown) = false;
+widgets:
+- obj:
+    id: saver_box # moved by move_screensaver
+    x: 45
+    y: 165
+    width: 230
+    height: 150
+    scrollable: false
+    clickable: false
+    widgets:
+    - label: { id: saver_clock, align: TOP_MID, y: 0, text_font: num_big, text: "--:--" }
+    - label: { id: saver_date, align: TOP_MID, y: 80, text_font: text_md, text_color: "${color_muted}", text: " " }
+    - label: { id: saver_temp, align: TOP_MID, y: 110, text_font: text_lg, text_color: "${color_muted}", text: " " }

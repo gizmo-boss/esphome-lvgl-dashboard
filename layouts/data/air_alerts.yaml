@@ -9,8 +9,8 @@ binary_sensor:
       if (x) {
         id(air_alert_started_at) = millis();
       } else {
-        // Give the user the normal 60s grace period to see "All clear"
-        // instead of the auto-off timer firing on the very next tick.
+        // Give the user the normal idle period to see "All clear"
+        // instead of the idle timer firing on the very next tick.
         id(last_touch_time) = millis();
       }
   - script.execute: render_air_alert
