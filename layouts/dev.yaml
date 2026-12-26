@@ -32,6 +32,10 @@ button:
   - lambda: 'id(last_touch_time) = millis();'
   - lvgl.page.show: settings
 - platform: template
+  name: "Dev dial floor"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis(); id(open_dial).execute(0);'
+- platform: template
   name: "Dev dial"
   on_press:
   - lambda: 'id(last_touch_time) = millis(); id(open_dial).execute(1);'

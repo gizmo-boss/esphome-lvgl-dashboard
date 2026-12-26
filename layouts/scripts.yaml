@@ -231,7 +231,13 @@
   then:
   - lambda: |-
       id(dial_index) = index;
-      ui::visible(id(dial_fan_row), index != 0); // underfloor heating has no fan
+      // Underfloor heating can only be off or heat, and has no fan.
+      const bool floor = index == 0;
+      for (auto *obj : {id(dial_mode_cool), id(dial_mode_auto), id(dial_mode_fan_only), id(dial_fan_row)})
+        ui::visible(obj, !floor);
+      lv_obj_set_width(id(dial_mode_off), floor ? 143 : 56);
+      lv_obj_set_width(id(dial_mode_heat), floor ? 143 : 56);
+      lv_obj_set_x(id(dial_mode_heat), floor ? 165 : 132);
       id(render_climate).execute(index);
   - lvgl.page.show: dial
 
