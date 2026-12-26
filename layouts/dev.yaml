@@ -53,3 +53,11 @@ button:
       id(air_alert_active) = step != 0;
       id(air_alert_started_at) = millis();
       id(air_alert_level).publish_state(step == 1 ? "yellow" : step == 2 ? "red" : "safe");
+# Display only, until the next real update.
+- platform: template
+  name: "Dev battery source"
+  on_press:
+  - lambda: |-
+      id(last_touch_time) = millis();
+      id(source_state).publish_state("offgrid");
+      id(battery_power).publish_state(-820);

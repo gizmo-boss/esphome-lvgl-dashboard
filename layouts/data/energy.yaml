@@ -5,7 +5,7 @@ sensor:
   on_value:
   - lambda: |-
       ui::number(id(power_value), "%.1f", x);
-      ui::number(id(home_power), "%.1f kW", x);
+  - script.execute: render_home_power
 - id: voltage
   platform: homeassistant
   entity_id: sensor.apartment_power_input_phase_a_voltage
@@ -39,6 +39,7 @@ sensor:
       // Charging is positive, discharging negative.
       ui::number(id(battery_power_value), x > 0 ? "+%.0f" : "%.0f", std::round(x));
       ui::text_color(id(battery_power_value), x > 0 ? ${color_ok} : x < 0 ? ${color_on} : ${color_text});
+  - script.execute: render_home_power
 - id: battery_energy_remaining
   platform: homeassistant
   entity_id: sensor.battery_energy_remaining_2
@@ -61,6 +62,7 @@ text_sensor:
       ui::text(id(source_value), grid ? "Source: Grid" : battery ? "Source: Battery" : "Source: --");
       ui::text(id(source_icon), grid ? "\U000F0D3E" : battery ? "\U000F0079" : "\U000F0028");
       ui::text_color(id(source_icon), grid ? ${color_on} : battery ? ${color_ok} : ${color_muted});
+  - script.execute: render_home_power
 - id: source_duration
   platform: homeassistant
   entity_id: sensor.pv1800_work_state_duration
@@ -81,6 +83,23 @@ text_sensor:
   - script.execute: render_battery_time
 
 script:
+# The tile on Home. On battery the grid gives nothing, so the top row shows
+# what is drawn from the battery instead. The source in use has a coloured icon.
+- id: render_home_power
+  then:
+  - lambda: |-
+      const std::string &source = id(source_state).state;
+      const bool grid = source == "bypass", battery = source == "offgrid";
+      ui::text(id(home_power_icon), battery ? "\U000F140B" : "\U000F0D3E");
+      ui::text_color(id(home_power_icon), grid ? ${color_on} : ${color_muted});
+      ui::text_color(id(home_battery_icon), battery ? ${color_ok} : ${color_muted});
+      ui::text(id(home_power_label), battery ? "Load" : "Grid");
+      float kw = id(power).state;
+      if (battery) {
+        const float watts = id(battery_power).state; // negative while discharging
+        kw = watts > 0 ? 0 : std::fabs(watts) / 1000;
+      }
+      ui::number(id(home_power), "%.1f kW", kw);
 - id: render_battery_time
   then:
   - lambda: |-
