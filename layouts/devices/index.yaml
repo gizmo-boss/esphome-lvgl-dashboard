@@ -6,29 +6,29 @@
 # w 93) or two (x 12 / 165, w 143).
 
 # Bedroom
-room_bedroom: !include { file: room.yaml, vars: { uid: bedroom, name: "Bedroom", row: 0, sensor: sensor.bedroom_temp } }
+room_bedroom: !include { file: room.yaml, vars: { uid: bedroom, name: "Bedroom", short: Bedroom, row: 0, sensor: sensor.bedroom_temp } }
 bedroom_light: !include { file: switch.yaml, vars: { uid: bedroom_light, entity: switch.sonoff_10012750d9_1, name: Main, icon: "\U000F0335", on_color: "${color_on}", row: 0, x: 12, w: 93 } }
 torsher: !include { file: switch.yaml, vars: { uid: torsher, entity: switch.bedroom_floor_lamp, name: Torsher, icon: "\U000F0335", on_color: "${color_on}", row: 0, x: 113, w: 94 } }
 stylage_light: !include { file: rgb_light.yaml, vars: { uid: stylage_light, entity: light.stylage_rgb_light, name: Stylage, row: 0, x: 215, w: 93 } }
 
 # Living room
-room_living_room: !include { file: room.yaml, vars: { uid: living_room, name: "Living room", row: 1, sensor: sensor.livingroom_temp } }
+room_living_room: !include { file: room.yaml, vars: { uid: living_room, name: "Living room", short: Living, row: 1, sensor: sensor.livingroom_temp } }
 living_room_light: !include { file: switch.yaml, vars: { uid: living_room_light, entity: switch.sonoff_1001275592_1, name: Main, icon: "\U000F0335", on_color: "${color_on}", row: 1, x: 12, w: 93 } }
 kitchen_light: !include { file: switch.yaml, vars: { uid: kitchen_light, entity: switch.sonoff_1001275136_3, name: Kitchen, icon: "\U000F0335", on_color: "${color_on}", row: 1, x: 113, w: 94 } }
 dinner_table: !include { file: switch.yaml, vars: { uid: dinner_table, entity: switch.sonoff_1001275592_3, name: Table, icon: "\U000F0335", on_color: "${color_on}", row: 1, x: 215, w: 93 } }
 
 # Bathroom
-room_bathroom: !include { file: room.yaml, vars: { uid: bathroom, name: "Bathroom", row: 2, sensor: sensor.bathroom_temp } }
+room_bathroom: !include { file: room.yaml, vars: { uid: bathroom, name: "Bathroom", short: Bath, row: 2, sensor: sensor.bathroom_temp } }
 bathroom_light: !include { file: switch.yaml, vars: { uid: bathroom_light, entity: switch.sonoff_1001275189_1, name: Main, icon: "\U000F0335", on_color: "${color_on}", row: 2, x: 12, w: 93 } }
 mirror: !include { file: switch.yaml, vars: { uid: mirror, entity: switch.sonoff_1001275189_2, name: Mirror, icon: "\U000F0335", on_color: "${color_on}", row: 2, x: 113, w: 94 } }
 fan: !include { file: switch.yaml, vars: { uid: fan, entity: switch.sonoff_1000af2f21_1, name: Fan, icon: "\U000F0210", on_color: "${color_fan_on}", row: 2, x: 215, w: 93 } }
 
 # Hall
-room_corridor: !include { file: room.yaml, vars: { uid: corridor, name: "Hall", row: 3, sensor: sensor.corridor_temp } }
+room_corridor: !include { file: room.yaml, vars: { uid: corridor, name: "Hall", short: Hall, row: 3, sensor: sensor.corridor_temp } }
 corridor_light: !include { file: switch.yaml, vars: { uid: corridor_light, entity: switch.sonoff_1001275136_2, name: Hall, icon: "\U000F0335", on_color: "${color_on}", row: 3, x: 12, w: 143 } }
 closet_light: !include { file: switch.yaml, vars: { uid: closet_light, entity: switch.sonoff_1000b1b936_3, name: Closet, icon: "\U000F0335", on_color: "${color_on}", row: 3, x: 165, w: 143 } }
 
 # Climate
-thermostat: !include { file: climate.yaml, vars: { uid: thermostat, index: 0, entity: climate.thermostat_thermostat, name: "Underfloor", short: Floor } }
-livingroom_ac: !include { file: climate.yaml, vars: { uid: livingroom_ac, index: 1, entity: climate.c6a1a756, name: "Living room AC", short: Living } }
-bedroom_ac: !include { file: climate.yaml, vars: { uid: bedroom_ac, index: 2, entity: climate.c6a1ab8f, name: "Bedroom AC", short: Bedroom } }
+thermostat: !include { file: climate.yaml, vars: { uid: thermostat, index: 0, entity: climate.thermostat_thermostat, name: "Underfloor" } }
+livingroom_ac: !include { file: climate.yaml, vars: { uid: livingroom_ac, index: 1, entity: climate.c6a1a756, name: "Living room AC" } }
+bedroom_ac: !include { file: climate.yaml, vars: { uid: bedroom_ac, index: 2, entity: climate.c6a1ab8f, name: "Bedroom AC" } }

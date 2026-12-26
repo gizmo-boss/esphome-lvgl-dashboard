@@ -20,6 +20,6 @@ widgets:
     - label: { id: air_alert_status_value, align: BOTTOM_LEFT, x: 18, y: -48, text_font: text_xl, text: "--" }
     - label: { id: air_alert_duration_value, align: BOTTOM_LEFT, x: 18, y: -20, text_font: text_md, text: " " }
 - obj:
-    <<: !include { file: ../widgets/stat.yaml, vars: { uid: air_alert_level, label: Level, unit: "", x: 12, y: 396, w: 143 } }
+    <<: !include { file: ../widgets/stat.yaml, vars: { uid: air_alert_yellow, label: Yellow today, unit: "", x: 12, y: 396, w: 143 } }
 - obj:
-    <<: !include { file: ../widgets/stat.yaml, vars: { uid: air_alert_count, label: Alerts today, unit: "", x: 165, y: 396, w: 143 } }
+    <<: !include { file: ../widgets/stat.yaml, vars: { uid: air_alert_red, label: Red today, unit: "", x: 165, y: 396, w: 143 } }

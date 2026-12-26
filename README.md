@@ -36,14 +36,14 @@ A beautiful, touch-enabled smart home control panel built with ESPHome and LVGL 
 
 Four tabs, and everything else one tap from them:
 
-- **Home** — clock, air alert status, outdoor weather, lights that are on, battery and grid power, all climate devices. Every block opens its details.
+- **Home** — clock, air alert status, outdoor weather, lights that are on, battery and grid power, temperature in every room. Every block opens its details.
 - **Rooms** — every light and fan on one screen, grouped by room with temperature and humidity. Tap to toggle; hold an RGB lamp for its brightness and colour.
 - **Climate** — underfloor heating and ACs, target adjustable right in the list. Tap a card for the dial, modes and fan speed.
-- **Energy** — battery charge, time to full/empty, grid and battery figures.
+- **Energy** — current source (grid or battery) and for how long, battery charge, time to full/empty, grid and battery figures.
 
 Also:
 
-- **Air alerts** — live status, level, duration and today's count; opens by itself and keeps the screen on during an alert (optional).
+- **Air alerts** — live level (yellow / red), duration and today's counts of each; opens by itself and keeps the screen on during an alert (optional).
 - **Settings** — screen brightness, auto screen-off (60 s), alert behaviour, connection status.
 - **Screen off** — from Settings or by holding the Home tab. The touch that wakes the screen never presses anything.
 

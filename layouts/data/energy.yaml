@@ -51,6 +51,23 @@ sensor:
       }
 
 text_sensor:
+- id: source_state # bypass = grid, offgrid = battery
+  platform: homeassistant
+  entity_id: sensor.pv1800_work_state_duration
+  attribute: current_state
+  on_value:
+  - lambda: |-
+      const bool grid = x == "bypass", battery = x == "offgrid";
+      ui::text(id(source_value), grid ? "Source: Grid" : battery ? "Source: Battery" : "Source: --");
+      ui::text(id(source_icon), grid ? "\U000F0D3E" : battery ? "\U000F0079" : "\U000F0028");
+      ui::text_color(id(source_icon), grid ? ${color_on} : battery ? ${color_ok} : ${color_muted});
+- id: source_duration
+  platform: homeassistant
+  entity_id: sensor.pv1800_work_state_duration
+  attribute: duration_human
+  on_value:
+  - lambda: |-
+      ui::text(id(source_time), x.empty() ? " " : x.c_str());
 - id: battery_status
   platform: homeassistant
   entity_id: sensor.battery_time_dynamic_2

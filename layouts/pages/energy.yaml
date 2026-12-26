@@ -3,20 +3,30 @@ id: energy
 on_load:
 - script.execute: { id: show_nav, tab: 3 }
 widgets:
-- obj:
+- obj: # what the apartment runs on, and for how long
     <<: !include ../widgets/card.yaml
     x: 12
     y: 12
     width: 296
-    height: 234
+    height: 56
     widgets:
-    - label: { x: 16, y: 16, text_font: text_md, text_color: "${color_muted}", text: "Battery" }
-    - label: { id: battery_status_value, align: TOP_RIGHT, x: -16, y: 16, text_font: text_md, text_color: "${color_muted}", text: "--" }
-    - label: { id: battery_soc_value, x: 14, y: 62, text_font: num_big, text: "--" }
-    - label: { id: battery_time_label, align: TOP_RIGHT, x: -16, y: 74, text_font: text_sm, text_color: "${color_muted}", text: " " }
-    - label: { id: battery_time_value, align: TOP_RIGHT, x: -16, y: 96, text_font: text_lg, text: " " }
-    - bar: { id: battery_bar, x: 16, y: 154, width: 264, height: 22, radius: 8, indicator: { radius: 8 } }
-    - label: { id: battery_energy_value, x: 16, y: 194, text_font: text_md, text_color: "${color_muted}", text: " " }
+    - label: { id: source_icon, align: LEFT_MID, x: 14, text_font: icons, text_color: "${color_muted}", text: "\U000F0028" }
+    - label: { id: source_value, align: LEFT_MID, x: 50, text_font: text_md, text: "Source: --" }
+    - label: { id: source_time, align: RIGHT_MID, x: -14, text_font: text_md, text_color: "${color_muted}", text: " " }
+- obj:
+    <<: !include ../widgets/card.yaml
+    x: 12
+    y: 78
+    width: 296
+    height: 168
+    widgets:
+    - label: { x: 14, y: 12, text_font: text_md, text_color: "${color_muted}", text: "Battery" }
+    - label: { id: battery_status_value, align: TOP_RIGHT, x: -14, y: 12, text_font: text_md, text_color: "${color_muted}", text: "--" }
+    - label: { id: battery_soc_value, x: 12, y: 30, text_font: num_big, text: "--" }
+    - label: { id: battery_time_label, align: TOP_RIGHT, x: -14, y: 44, text_font: text_sm, text_color: "${color_muted}", text: " " }
+    - label: { id: battery_time_value, align: TOP_RIGHT, x: -14, y: 64, text_font: text_lg, text: " " }
+    - bar: { id: battery_bar, x: 14, y: 110, width: 268, height: 16, radius: 6, indicator: { radius: 6 } }
+    - label: { id: battery_energy_value, x: 14, y: 136, text_font: text_md, text_color: "${color_muted}", text: " " }
 - obj:
     <<: !include { file: ../widgets/stat.yaml, vars: { uid: power, label: Grid power, unit: kW, x: 12, y: 256, w: 143 } }
 - obj:

@@ -41,12 +41,15 @@ button:
   - lambda: 'id(last_touch_time) = millis();'
   - script.execute: render_lamp
   - lvgl.page.show: lamp
-# Display only; the next real update from Home Assistant overrides it.
+# Yellow, red, then back to safe. Display only; the next real update from
+# Home Assistant overrides it.
 - platform: template
-  name: "Dev toggle alert"
+  name: "Dev next alert level"
   on_press:
   - lambda: |-
+      static int step = 0;
+      step = (step + 1) % 3;
       id(last_touch_time) = millis();
-      id(air_alert_active) = !id(air_alert_active);
+      id(air_alert_active) = step != 0;
       id(air_alert_started_at) = millis();
-      id(render_air_alert).execute();
+      id(air_alert_level).publish_state(step == 1 ? "yellow" : step == 2 ? "red" : "safe");

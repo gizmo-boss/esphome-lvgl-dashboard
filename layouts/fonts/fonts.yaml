@@ -51,6 +51,9 @@
   - "\U000F0594" # weather-night
   - "\U000F0374" # minus
   - "\U000F0415" # plus
+  - "\U000F0D3E" # transmission-tower
+  - "\U000F0079" # battery
+  - "\U000F0028" # alert-circle
 - id: icons_xl
   file: *mdi
   size: 64

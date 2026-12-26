@@ -1,19 +1,13 @@
 sensor:
 - id: outdoor_temp
   platform: homeassistant
-  entity_id: sensor.outdoor_temp_sensor_temperature
+  entity_id: sensor.outdoor_temperature_temperature
   on_value:
   - lambda: |-
       ui::number(id(outdoor_temp_value), "%.1f°", x);
 - id: outdoor_humidity
   platform: homeassistant
-  entity_id: sensor.outdoor_temp_sensor_humidity
+  entity_id: sensor.outdoor_temperature_humidity
   on_value:
   - lambda: |-
-      ui::number(id(outdoor_humidity_value), "%.0f %% humidity", x);
-- id: outdoor_pressure
-  platform: homeassistant
-  entity_id: sensor.outdoor_temp_sensor_pressure
-  on_value:
-  - lambda: |-
-      ui::number(id(outdoor_pressure_value), "%.0f hPa", x);
+      ui::number(id(outdoor_humidity_value), "%.0f%% humidity", x);

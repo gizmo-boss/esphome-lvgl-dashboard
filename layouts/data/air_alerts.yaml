@@ -25,23 +25,27 @@ binary_sensor:
       - lvgl.page.show: air_alerts
 
 sensor:
-- id: air_alert_today_count
+- id: air_alert_yellow_today
   platform: homeassistant
-  entity_id: sensor.air_alert_today_count
+  entity_id: sensor.m_kiiv_air_alert_today_count_yellow
   on_value:
-  - lambda: ui::number(id(air_alert_count_value), "%.0f", x);
-  - script.execute: render_air_alert
+  - lambda: |-
+      ui::number(id(home_alert_yellow), "%.0f", x);
+      ui::number(id(air_alert_yellow_value), "%.0f", x);
+- id: air_alert_red_today
+  platform: homeassistant
+  entity_id: sensor.m_kiiv_air_alert_today_count_red
+  on_value:
+  - lambda: |-
+      ui::number(id(home_alert_red), "%.0f", x);
+      ui::number(id(air_alert_red_value), "%.0f", x);
 
 text_sensor:
-- id: air_alert_level
+- id: air_alert_level # safe / yellow / red
   platform: homeassistant
   entity_id: sensor.m_kiiv
   on_value:
-  - lambda: |-
-      const std::string level = str_lower_case(x);
-      const bool red = level == "red", yellow = level == "yellow";
-      ui::text(id(air_alert_level_value), red ? "Red" : yellow ? "Yellow" : "Unknown");
-      ui::text_color(id(air_alert_level_value), red ? ${color_danger} : yellow ? ${color_on} : ${color_text});
+  - script.execute: render_air_alert
 
 interval:
 - interval: 1s
@@ -56,20 +60,35 @@ script:
 - id: render_air_alert
   then:
   - lambda: |-
+      // The binary sensor and the level arrive separately. An active alert
+      // always shows as one, whatever the level says at that moment.
+      const std::string &level = id(air_alert_level).state;
       const bool active = id(air_alert_active);
-      const uint32_t bg = active ? ${color_alert_bg} : ${color_clear_bg};
-      const uint32_t ink = active ? 0xFFFFFF : ${color_clear_text};
+      struct Look {
+        const char *text;
+        uint32_t bg, ink;
+      };
+      static const Look LOOKS[] = {
+          {"Yellow alert", ${color_on}, ${color_ink}},
+          {"Red alert", ${color_alert_bg}, 0xFFFFFF},
+          {"Air alert", ${color_alert_bg}, 0xFFFFFF},
+          {"No alert", ${color_clear_bg}, ${color_clear_text}},
+          {"Unknown", ${color_surface}, ${color_muted}},
+      };
+      const int look = level == "yellow" ? 0 : level == "red" ? 1 : active ? 2 : level == "safe" ? 3 : 4;
       // Runs every second during an alert: recolour only when it changes.
       static int shown = -1;
-      if (shown != (int) active) {
-        shown = active;
+      if (shown != look) {
+        shown = look;
         for (auto *panel : {id(home_alert), id(air_alert_panel)}) {
-          ui::bg_color(panel, bg);
-          ui::text_color(panel, ink);
+          ui::bg_color(panel, LOOKS[look].bg);
+          ui::text_color(panel, LOOKS[look].ink);
         }
         for (auto *label : {id(home_alert_text), id(air_alert_status_value)})
-          ui::text(label, active ? "Air alert" : "All clear");
+          ui::text(label, LOOKS[look].text);
       }
+      // The coloured dots would vanish on a coloured strip.
+      ui::visible(id(home_alert_counts), look >= 3);
       if (active) {
         const uint32_t s = (millis() - id(air_alert_started_at)) / 1000;
         char buf[16];
@@ -77,11 +96,6 @@ script:
         ui::text(id(home_alert_side), buf);
         ui::textf(id(air_alert_duration_value), "Active for %s", buf);
       } else {
-        const float count = id(air_alert_today_count).state;
-        if (std::isnan(count)) {
-          ui::text(id(home_alert_side), " ");
-        } else {
-          ui::textf(id(home_alert_side), "%.0f today", count);
-        }
-        ui::text(id(air_alert_duration_value), "No active alert");
+        ui::text(id(home_alert_side), " ");
+        ui::text(id(air_alert_duration_value), " ");
       }
