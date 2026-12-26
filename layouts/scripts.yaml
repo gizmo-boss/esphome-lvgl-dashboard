@@ -1,7 +1,32 @@
+# --- Navigation ---------------------------------------------------------
 - id: go_home
   then:
-  - lvgl.page.show: bedroom
+  - lvgl.page.show: home
 
+- id: go_back
+  then:
+  - if: { condition: { lambda: "return id(current_tab) == 0;" }, then: [ { lvgl.page.show: home } ] }
+  - if: { condition: { lambda: "return id(current_tab) == 1;" }, then: [ { lvgl.page.show: rooms } ] }
+  - if: { condition: { lambda: "return id(current_tab) == 2;" }, then: [ { lvgl.page.show: climate } ] }
+  - if: { condition: { lambda: "return id(current_tab) == 3;" }, then: [ { lvgl.page.show: energy } ] }
+
+- id: show_nav
+  parameters:
+    tab: int
+  then:
+  - lambda: |-
+      id(current_tab) = tab;
+      ui::checked(id(nav_home), tab == 0);
+      ui::checked(id(nav_rooms), tab == 1);
+      ui::checked(id(nav_climate), tab == 2);
+      ui::checked(id(nav_energy), tab == 3);
+      ui::visible(id(navbar), true);
+
+- id: hide_nav
+  then:
+  - lambda: ui::visible(id(navbar), false);
+
+# --- Screen -------------------------------------------------------------
 - id: turn_off_display
   then:
   - globals.set:
@@ -26,137 +51,85 @@
       id: backlight
       brightness: !lambda return id(brightness_level);
 
-- id: turn_on_display
+- id: toggle_auto_off
   then:
-  - script.execute: wake_display
-  - lvgl.resume:
-  - script.execute: go_home
+  - lambda: |-
+      id(auto_off_enabled) = !id(auto_off_enabled);
+      ui::checked(id(auto_off_switch), id(auto_off_enabled));
+
+- id: toggle_air_alert_screen
+  then:
+  - lambda: |-
+      id(keep_screen_on_air_alert) = !id(keep_screen_on_air_alert);
+      ui::checked(id(alert_screen_switch), id(keep_screen_on_air_alert));
 
 # Single place that renders link state. Three states, because "no Wi-Fi" and
 # "Wi-Fi up but Home Assistant unreachable" mean very different things to the
 # person looking at stale numbers on screen.
 - id: update_link_status
   then:
-  - if:
-      condition:
-        lambda: 'return !id(wifi_connected);'
-      then:
-      - lvgl.label.update:
-          id: wifi_icon
-          text_color: ${color_danger}
-      - lvgl.label.update:
-          id: ha_status_icon
-          text_color: ${color_danger}
-      - lvgl.label.update:
-          id: ha_status_value
-          text: "No Wi-Fi connection"
-      else:
-      - if:
-          condition:
-            lambda: 'return !id(api_connected);'
-          then:
-          - lvgl.label.update:
-              id: wifi_icon
-              text_color: ${color_warning}
-          - lvgl.label.update:
-              id: ha_status_icon
-              text_color: ${color_warning}
-          - lvgl.label.update:
-              id: ha_status_value
-              text: "Home Assistant unreachable"
-          else:
-          - lvgl.label.update:
-              id: wifi_icon
-              text_color: ${color_text_muted}
-          - lvgl.label.update:
-              id: ha_status_icon
-              text_color: ${color_success}
-          - lvgl.label.update:
-              id: ha_status_value
-              text: "Connected to Home Assistant"
+  - lambda: |-
+      const bool wifi = id(wifi_connected), api = id(api_connected);
+      ui::text_color(id(wifi_icon), !wifi ? ${color_danger} : !api ? ${color_on} : ${color_muted});
+      ui::text_color(id(ha_status_icon), !wifi ? ${color_danger} : !api ? ${color_on} : ${color_ok});
+      ui::text(id(ha_status_value), !wifi  ? "No Wi-Fi connection"
+                                    : !api ? "Home Assistant unreachable"
+                                           : "Connected to Home Assistant");
 
-- id: show_settings
-  then:
-  - lvgl.widget.show: settings_panel
-
-- id: hide_settings
-  then:
-  - lvgl.widget.hide: settings_panel
-
-- id: toggle_auto_off
+# --- Lights -------------------------------------------------------------
+# The Lights tile on Home. The bathroom fan is deliberately not counted.
+- id: count_lights
   then:
   - lambda: |-
-      id(auto_off_enabled) = !id(auto_off_enabled);
-  - if:
-      condition:
-        lambda: 'return id(auto_off_enabled);'
-      then:
-      - lvgl.widget.show: auto_off_checked
-      - lvgl.widget.hide: auto_off_unchecked
-      else:
-      - lvgl.widget.hide: auto_off_checked
-      - lvgl.widget.show: auto_off_unchecked
-
-- id: toggle_air_alert_screen
-  then:
-  - lambda: |-
-      id(keep_screen_on_air_alert) = !id(keep_screen_on_air_alert);
-  - if:
-      condition:
-        lambda: 'return id(keep_screen_on_air_alert);'
-      then:
-      - lvgl.widget.show: air_alert_screen_checked
-      - lvgl.widget.hide: air_alert_screen_unchecked
-      else:
-      - lvgl.widget.hide: air_alert_screen_checked
-      - lvgl.widget.show: air_alert_screen_unchecked
-
-# Light control panel scripts
-- id: show_light_control
-  parameters:
-    light_entity: string
-    light_uid: string
-  then:
-  - globals.set:
-      id: current_light_entity
-      value: !lambda return light_entity;
-  - lvgl.label.update:
-      id: light_control_title
-      text: !lambda |-
-        if (light_uid == "stylage_light") return "Stylage";
-        return "Light Control";
-  # Load the lamp's current state. When it is off Home Assistant reports no
-  # brightness or colour, and the last known values are kept.
-  - lambda: |-
-      if (light_uid == "stylage_light") {
-        const float brightness = id(stylage_light_brightness_sensor).state;
-        if (brightness >= 1 && brightness <= 255)
-          id(current_light_brightness) = (int) brightness;
-        // "(30.0, 100.0)" or "[30.0, 100.0]"
-        float h, s;
-        if (sscanf(id(stylage_light_hs_sensor).state.c_str(), "%*[[(]%f , %f", &h, &s) == 2) {
-          id(current_light_hue) = (int) h;
-          id(current_light_saturation) = (int) s;
-        }
+      int on = 0;
+      for (auto *lamp : std::initializer_list<binary_sensor::BinarySensor *>{
+               id(bedroom_light_state), id(torsher_state), id(stylage_light_state), id(living_room_light_state),
+               id(kitchen_light_state), id(dinner_table_state), id(bathroom_light_state), id(mirror_state),
+               id(corridor_light_state), id(closet_light_state)})
+        on += lamp->has_state() && lamp->state;
+      if (on == 0) {
+        ui::text(id(home_lights_text), "All off");
+      } else {
+        ui::textf(id(home_lights_text), "%d on", on);
       }
-      // The lv_* setters don't fire on_value, so nothing is sent back.
-      lv_arc_set_value(id(light_hue_arc), id(current_light_hue));
-      lv_slider_set_value(id(light_brightness_slider), id(current_light_brightness), LV_ANIM_OFF);
-      char buf[8];
-      snprintf(buf, sizeof(buf), "%d%%", id(current_light_brightness) * 100 / 255);
-      lv_label_set_text(id(light_brightness_value), buf);
-  - script.execute: refresh_light_preview
-  - lvgl.widget.show: light_control_panel
+      ui::checked(id(home_lights), on > 0);
 
-- id: hide_light_control
+# --- Lamp page ----------------------------------------------------------
+- id: render_lamp
   then:
-  - lvgl.widget.hide: light_control_panel
+  - lambda: |-
+      // The lv_* setters don't fire on_value, so nothing is sent back.
+      lv_slider_set_value(id(lamp_brightness_slider), id(lamp_brightness), LV_ANIM_OFF);
+      lv_slider_set_value(id(lamp_hue_slider), id(lamp_hue), LV_ANIM_OFF);
+      ui::textf(id(lamp_brightness_value), "%d%%", id(lamp_brightness));
+      ui::bg_color(id(lamp_preview), ui::lamp_color(id(lamp_hue), id(lamp_saturation)));
 
-# The send_* scripts talk to Home Assistant for the sliders and arcs, which
-# report every step of a drag. `mode: restart` plus the delay means only the
-# value the finger settles on is sent. The entity is a parameter rather than
-# read from the global, so a pending send can't hit a panel opened meanwhile.
-- id: send_light_brightness
+- id: lamp_brightness_changed
+  parameters:
+    brightness: int
+  then:
+  - lambda: |-
+      id(lamp_brightness) = brightness;
+      ui::textf(id(lamp_brightness_value), "%d%%", brightness);
+  - script.execute:
+      id: send_lamp_brightness
+      entity: !lambda return id(lamp_entity);
+      brightness: !lambda return brightness;
+
+- id: lamp_color_changed
+  then:
+  - lambda: ui::bg_color(id(lamp_preview), ui::lamp_color(id(lamp_hue), id(lamp_saturation)));
+  - script.execute:
+      id: send_lamp_color
+      entity: !lambda return id(lamp_entity);
+      hue: !lambda return id(lamp_hue);
+      saturation: !lambda return id(lamp_saturation);
+
+# Sliders report every step of a drag. `mode: restart` plus the delay means
+# only the value the finger settles on is sent. The entity is a parameter
+# rather than read from the global, so a pending send can't hit another lamp
+# opened meanwhile.
+- id: send_lamp_brightness
   mode: restart
   parameters:
     entity: string
@@ -167,9 +140,9 @@
       action: light.turn_on
       data_template:
         entity_id: !lambda return entity;
-        brightness: !lambda return std::to_string(brightness);
+        brightness_pct: !lambda return std::to_string(brightness);
 
-- id: send_light_color
+- id: send_lamp_color
   mode: restart
   parameters:
     entity: string
@@ -184,240 +157,47 @@
         hs_color: !lambda |-
           return "[" + std::to_string(hue) + ", " + std::to_string(saturation) + "]";
 
-- id: send_climate_temp
-  mode: restart
+# --- Climate ------------------------------------------------------------
+- id: render_climate
   parameters:
-    entity: string
-    temp: int
-  then:
-  - delay: ${control_send_delay}
-  - homeassistant.service:
-      action: climate.set_temperature
-      data_template:
-        entity_id: !lambda return entity;
-        temperature: !lambda return std::to_string(temp);
-
-- id: update_light_brightness
-  parameters:
-    brightness: int
-  then:
-  - globals.set:
-      id: current_light_brightness
-      value: !lambda return brightness;
-  - lvgl.label.update:
-      id: light_brightness_value
-      text: !lambda |-
-        char buf[8];
-        snprintf(buf, sizeof(buf), "%d%%", (brightness * 100) / 255);
-        return std::string(buf);
-  # Repaint the preview swatch from the same single implementation used by
-  # the hue and saturation paths.
-  - script.execute: refresh_light_preview
-  - script.execute:
-      id: send_light_brightness
-      entity: !lambda return id(current_light_entity);
-      brightness: !lambda return brightness;
-
-- id: update_light_color
-  parameters:
-    hue: int
-  then:
-  - globals.set:
-      id: current_light_hue
-      value: !lambda return hue;
-  - script.execute:
-      id: apply_light_hs_color
-
-# The only HSV -> RGB implementation in the project. Previously this
-# conversion was written out twice, ~30 lines each, and the copies had
-# already drifted: one of them updated the arc indicator colour, the other
-# did not.
-- id: refresh_light_preview
+    index: int
   then:
   - lambda: |-
-      const int h = id(current_light_hue);
-      const int s = id(current_light_saturation);
-      const int v = id(current_light_brightness) * 100 / 255;
+      if (index == 0) id(render_thermostat).execute();
+      if (index == 1) id(render_livingroom_ac).execute();
+      if (index == 2) id(render_bedroom_ac).execute();
 
-      auto hsv_to_rgb = [](float h, float s, float v) -> uint32_t {
-        const float hf = h / 60.0f;
-        const int   hi = (int) hf % 6;
-        const float f  = hf - (int) hf;
-        const float p  = v * (1 - s);
-        const float q  = v * (1 - f * s);
-        const float t  = v * (1 - (1 - f) * s);
-        float r, g, b;
-        switch (hi) {
-          case 0:  r = v; g = t; b = p; break;
-          case 1:  r = q; g = v; b = p; break;
-          case 2:  r = p; g = v; b = t; break;
-          case 3:  r = p; g = q; b = v; break;
-          case 4:  r = t; g = p; b = v; break;
-          default: r = v; g = p; b = q; break;
-        }
-        return ((int) (r * 255) << 16) | ((int) (g * 255) << 8) | (int) (b * 255);
-      };
-
-      // Swatch shows the colour as it will actually look, brightness included.
-      lv_obj_set_style_bg_color(id(light_color_preview),
-                                lv_color_hex(hsv_to_rgb(h, s / 100.0f, v / 100.0f)),
-                                LV_PART_MAIN);
-      // Arc indicator shows the pure hue, so the wheel stays readable at any
-      // brightness or saturation.
-      lv_obj_set_style_arc_color(id(light_hue_arc),
-                                 lv_color_hex(hsv_to_rgb(h, 1.0f, 1.0f)),
-                                 LV_PART_INDICATOR);
-
-- id: apply_light_hs_color
-  then:
-  - script.execute: refresh_light_preview
-  - script.execute:
-      id: send_light_color
-      entity: !lambda return id(current_light_entity);
-      hue: !lambda return id(current_light_hue);
-      saturation: !lambda return id(current_light_saturation);
-
-- id: set_light_preset
+- id: open_dial
   parameters:
-    preset: string
+    index: int
   then:
   - lambda: |-
-      int h = 30, s = 100;
-      if (preset == "white") { h = 0; s = 0; }
-      else if (preset == "warm") { h = 30; s = 80; }
-      else if (preset == "red") { h = 0; s = 100; }
-      else if (preset == "green") { h = 120; s = 100; }
-      else if (preset == "blue") { h = 220; s = 100; }
-      else if (preset == "purple") { h = 280; s = 100; }
-      
-      id(current_light_hue) = h;
-      id(current_light_saturation) = s;
+      id(dial_index) = index;
+      ui::visible(id(dial_fan_row), index != 0); // underfloor heating has no fan
+      id(render_climate).execute(index);
+  - lvgl.page.show: dial
 
-      lv_arc_set_value(id(light_hue_arc), h);
-  - script.execute:
-      id: apply_light_hs_color
-
-# Climate control panel scripts
-- id: show_climate_control
+- id: step_climate_target
   parameters:
-    entity_id: string
-    name: string
-    has_fan: string
-  then:
-  - globals.set:
-      id: current_climate_entity
-      value: !lambda return entity_id;
-  - globals.set:
-      id: current_climate_has_fan
-      value: !lambda return has_fan == "true";
-  - lvgl.label.update:
-      id: climate_control_title
-      text: !lambda return name;
-  # Load current temperatures from sensors
-  - lambda: |-
-      float current = 0;
-      float target = 24;
-      std::string status = "off";
-      
-      if (entity_id == "climate.thermostat_thermostat") {
-        current = id(thermostat_current_temp_sensor).state;
-        target = id(thermostat_target_temp_sensor).state;
-        status = id(thermostat_hvac_state).state;
-      } else if (entity_id == "climate.c6a1a756") {
-        current = id(livingroom_ac_current_temp_sensor).state;
-        target = id(livingroom_ac_target_temp_sensor).state;
-        status = id(livingroom_ac_hvac_state).state;
-      } else if (entity_id == "climate.c6a1ab8f") {
-        current = id(bedroom_ac_current_temp_sensor).state;
-        target = id(bedroom_ac_target_temp_sensor).state;
-        status = id(bedroom_ac_hvac_state).state;
-      }
-      
-      // Update current temp display
-      if (!std::isnan(current)) {
-        char buf[8];
-        snprintf(buf, sizeof(buf), "%.0f", current);
-        lv_label_set_text(id(climate_current_temp_big), buf);
-      }
-      
-      // Update target temp
-      if (!std::isnan(target)) {
-        id(current_climate_target) = (int)target;
-        lv_arc_set_value(id(climate_temp_arc), (int)target);
-        char buf[16];
-        snprintf(buf, sizeof(buf), "%.0f°C", target);
-        lv_label_set_text(id(climate_target_temp_big), buf);
-      }
-      
-      // Update status
-      lv_label_set_text(id(climate_control_status), status.c_str());
-      
-      // Update icon based on device type
-      if (entity_id == "climate.thermostat_thermostat") {
-        lv_label_set_text(id(climate_control_icon), "\U000F0393"); // thermostat icon
-      } else {
-        lv_label_set_text(id(climate_control_icon), "\U000F001B"); // AC icon
-      }
-      
-      // Update icon color based on mode
-      uint32_t icon_color = ${color_cool}; // default blue
-      if (status == "heat") icon_color = ${color_heat};
-      else if (status == "cool") icon_color = ${color_cool};
-      else if (status == "auto" || status == "fan_only") icon_color = ${color_auto};
-      else if (status == "off") icon_color = ${color_text_muted};
-      lv_obj_set_style_text_color(id(climate_control_icon), lv_color_hex(icon_color), LV_PART_MAIN);
-  # Show/hide fan row based on device type
-  - if:
-      condition:
-        lambda: return has_fan == "true";
-      then:
-      - lvgl.widget.show: climate_fan_row
-      else:
-      - lvgl.widget.hide: climate_fan_row
-  - lvgl.widget.show: climate_control_panel
-
-- id: hide_climate_control
-  then:
-  - lvgl.widget.hide: climate_control_panel
-
-- id: update_climate_temp
-  parameters:
-    temp: int
-  then:
-  - globals.set:
-      id: current_climate_target
-      value: !lambda return temp;
-  - lvgl.label.update:
-      id: climate_target_temp_big
-      text: !lambda |-
-        char buf[16];
-        snprintf(buf, sizeof(buf), "%d°C", temp);
-        return std::string(buf);
-  - script.execute:
-      id: send_climate_temp
-      entity: !lambda return id(current_climate_entity);
-      temp: !lambda return id(current_climate_target);
-
-- id: adjust_climate_temp
-  parameters:
+    index: int
     delta: int
   then:
   - lambda: |-
-      int new_temp = id(current_climate_target) + delta;
-      if (new_temp < 16) new_temp = 16;
-      if (new_temp > 30) new_temp = 30;
-      id(current_climate_target) = new_temp;
-      lv_arc_set_value(id(climate_temp_arc), new_temp);
-  - lvgl.label.update:
-      id: climate_target_temp_big
-      text: !lambda |-
-        char buf[16];
-        snprintf(buf, sizeof(buf), "%d°C", id(current_climate_target));
-        return std::string(buf);
-  - script.execute:
-      id: send_climate_temp
-      entity: !lambda return id(current_climate_entity);
-      temp: !lambda return id(current_climate_target);
+      const int target = id(climate_target)[index];
+      if (target >= 0) // unknown until Home Assistant reports it
+        id(set_climate_target).execute(index, target + delta);
+
+- id: set_climate_target
+  parameters:
+    index: int
+    temp: int
+  then:
+  - lambda: |-
+      id(climate_target)[index] = clamp(temp, 16, 30);
+      id(render_climate).execute(index);
+      if (index == 0) id(send_thermostat_target).execute();
+      if (index == 1) id(send_livingroom_ac_target).execute();
+      if (index == 2) id(send_bedroom_ac_target).execute();
 
 - id: set_climate_mode
   parameters:
@@ -426,7 +206,7 @@
   - homeassistant.service:
       action: climate.set_hvac_mode
       data_template:
-        entity_id: !lambda return id(current_climate_entity);
+        entity_id: !lambda return std::string(${climate_entities}[id(dial_index)]);
         hvac_mode: !lambda return mode;
 
 - id: set_climate_fan
@@ -436,35 +216,5 @@
   - homeassistant.service:
       action: climate.set_fan_mode
       data_template:
-        entity_id: !lambda return id(current_climate_entity);
+        entity_id: !lambda return std::string(${climate_entities}[id(dial_index)]);
         fan_mode: !lambda return fan;
-
-- id: update_battery_display
-  then:
-  - lambda: |-
-      float soc = id(battery_soc).state;
-      if (std::isnan(soc)) {
-        lv_label_set_text(id(battery_soc_value), "--%");
-        lv_obj_set_width(id(battery_soc_fill), 0);
-        lv_obj_set_style_bg_color(id(battery_soc_fill), lv_color_hex(${color_text_muted}), LV_PART_MAIN);
-        return;
-      }
-      int percent = (int)std::round(soc);
-      char buf[16];
-      snprintf(buf, sizeof(buf), "%d%%", percent);
-      lv_label_set_text(id(battery_soc_value), buf);
-      
-      int container_width = lv_obj_get_width(id(battery_container));
-      int container_height = lv_obj_get_height(id(battery_container));
-      if (container_width > 0) {
-        lv_obj_set_width(id(battery_soc_fill), (container_width * percent) / 100);
-        lv_obj_set_height(id(battery_soc_fill), container_height);
-      }
-      
-      if (percent >= 60) {
-        lv_obj_set_style_bg_color(id(battery_soc_fill), lv_color_hex(${color_success}), LV_PART_MAIN);
-      } else if (percent >= 30) {
-        lv_obj_set_style_bg_color(id(battery_soc_fill), lv_color_hex(${color_warning}), LV_PART_MAIN);
-      } else {
-        lv_obj_set_style_bg_color(id(battery_soc_fill), lv_color_hex(${color_danger}), LV_PART_MAIN);
-      }

@@ -1,0 +1,35 @@
+# Objects are plain boxes unless they say otherwise.
+obj:
+  text_color: ${color_text} # the built-in theme would reset it on every nested obj
+  bg_opa: TRANSP
+  border_width: 0
+  radius: 0
+  pad_all: 0
+  shadow_width: 0
+# Labels inside a button set no colour of their own, so they follow the
+# button's text_color when it becomes `checked`.
+button:
+  bg_color: ${color_surface}
+  text_color: ${color_text}
+  border_width: 0
+  radius: 14
+  pad_all: 0
+  shadow_width: 0
+  pressed:
+    bg_color: ${color_surface_alt}
+  checked:
+    bg_color: ${color_on}
+    text_color: ${color_ink}
+slider:
+  bg_color: ${color_surface_alt}
+  bg_opa: COVER
+  indicator:
+    bg_color: ${color_on}
+  knob:
+    bg_color: ${color_text}
+    pad_all: 6
+bar:
+  bg_color: ${color_surface_alt}
+  bg_opa: COVER
+  indicator:
+    bg_color: ${color_ok}

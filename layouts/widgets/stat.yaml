@@ -1,0 +1,19 @@
+# A caption with a value below it.
+# required vars: uid, label, unit, x, y, w
+<<: !include card.yaml
+x: ${x}
+y: ${y}
+width: ${w}
+height: 72
+widgets:
+- label: { x: 14, y: 10, text_font: text_sm, text_color: "${color_muted}", text: "${label}" }
+- obj:
+    x: 14
+    y: 28
+    width: ${w - 20}
+    height: 36
+    scrollable: false
+    layout: { type: FLEX, flex_flow: ROW, flex_align_cross: END, pad_column: 4 }
+    widgets:
+    - label: { id: "${uid}_value", text_font: text_xl, text: "--" }
+    - label: { text_font: text_md, text_color: "${color_muted}", text: "${unit}", pad_bottom: 4 }

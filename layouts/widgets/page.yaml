@@ -1,0 +1,7 @@
+# Settings common to every page.
+bg_color: ${color_bg}
+bg_opa: COVER
+pad_all: 0
+scrollable: false
+scrollbar_mode: "off"
+text_color: ${color_text}

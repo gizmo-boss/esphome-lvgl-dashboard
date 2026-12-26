@@ -1,29 +1,14 @@
 globals: !include globals.yaml
-
-font: !include
-  file: fonts/fonts.yaml
-  vars:
-    text_sm: 16
-    text_md: 20
-    text_lg: 24
-    text_xl: 32
-    text_xxl: 48
-    icons_sm: 20
-    icons_md: 26
-    icons_lg: 34
-    icons_xl: 42
-
-# Nav widget sizing
-.sizing:
-- &nav_widget_vars
-  height: 50
-  padding: 8
-
+font: !include fonts/fonts.yaml
 script: !include scripts.yaml
 
+esphome:
+  includes:
+  - layouts/ui.h
+
 lvgl:
-  default_font: roboto_md
-  theme: !include themes/main.yaml
+  default_font: text_md
+  theme: !include theme.yaml
   # The panel doesn't reliably apply partial-window updates and needs whole
   # frames. The display driver takes care of that by assembling them itself,
   # so LVGL can render only the areas that changed (no full_refresh).
@@ -34,62 +19,56 @@ lvgl:
   buffer_size: 12%
   on_draw_start:
   - lambda: id(main_display).mark_render_start();
+  gradients:
+  - id: hue_gradient
+    direction: HOR
+    stops:
+    - { color: "0xFF4D4D", position: 0% }
+    - { color: "0xFFE04D", position: 17% }
+    - { color: "0x4DFF6A", position: 33% }
+    - { color: "0x4DE8FF", position: 50% }
+    - { color: "0x5C6BFF", position: 67% }
+    - { color: "0xFF4DE1", position: 83% }
+    - { color: "0xFF4D4D", position: 100% }
   top_layer:
     widgets:
-    - <<: !include { file: widgets/header/widget.yaml, vars: { <<: *nav_widget_vars } }
-    - <<: !include { file: widgets/footer/widget.yaml, vars: { <<: *nav_widget_vars } }
-    - <<: !include { file: widgets/boot_screen/widget.yaml }
-    # Settings Panel (hidden by default, shown on swipe down)
-    - <<: !include widgets/settings_panel/widget.yaml
-    # Light Control Panel (hidden by default, shown on long press)
-    - <<: !include widgets/light_control_panel/widget.yaml
-    # Climate Control Panel (hidden by default, shown on click)
-    - <<: !include widgets/climate_control_panel/widget.yaml
+    - obj:
+        id: navbar
+        x: 0
+        y: 420
+        width: 320
+        height: 60
+        bg_color: ${color_nav}
+        bg_opa: COVER
+        scrollable: false
+        widgets:
+        - button:
+            <<: !include { file: widgets/nav_button.yaml, vars: { index: 0, page: home, icon: "\U000F02DC", name: Home } }
+            on_long_press:
+            - script.execute: turn_off_display
+        - button:
+            <<: !include { file: widgets/nav_button.yaml, vars: { index: 1, page: rooms, icon: "\U000F0570", name: Rooms } }
+        - button:
+            <<: !include { file: widgets/nav_button.yaml, vars: { index: 2, page: climate, icon: "\U000F050F", name: Climate } }
+        - button:
+            <<: !include { file: widgets/nav_button.yaml, vars: { index: 3, page: energy, icon: "\U000F140B", name: Energy } }
+    - obj:
+        <<: !include widgets/boot_screen.yaml
   pages:
-  - id: splash
-    skip: true
-    on_load:
-    - script.execute: go_home
-
-  - <<: !include pages/bedroom.yaml
-  - <<: !include pages/living_room.yaml
-  - <<: !include pages/bathroom.yaml
-  - <<: !include pages/corridor.yaml
-  - <<: !include pages/outdoor.yaml
-  - <<: !include pages/energy.yaml
+  # Fixed 320x480 layout: pages place their widgets by x/y.
+  - <<: !include pages/home.yaml
+  - <<: !include pages/rooms.yaml
   - <<: !include pages/climate.yaml
+  - <<: !include pages/energy.yaml
+  # Opened from the four above; the navbar is hidden on these.
+  - <<: !include pages/dial.yaml
+  - <<: !include pages/lamp.yaml
   - <<: !include pages/air_alerts.yaml
+  - <<: !include pages/settings.yaml
 
 packages:
-  # header
-  header_sensors: !include { file: widgets/header/sensors.yaml }
-
-  # boot screen
-  boot_screen_sensors: !include { file: widgets/boot_screen/sensors.yaml }
-
-  # settings initialization
-  <<: !include sensors/settings.yaml
-
-  # bedroom sensors
-  <<: !include sensors/bedroom.yaml
-
-  # living room sensors
-  <<: !include sensors/living_room.yaml
-
-  # bathroom sensors
-  <<: !include sensors/bathroom.yaml
-
-  # corridor sensors
-  <<: !include sensors/corridor.yaml
-
-  # outdoor sensors
-  <<: !include sensors/outdoor.yaml
-
-  # energy sensors
-  <<: !include sensors/energy.yaml
-
-  # climate sensors
-  <<: !include sensors/climate.yaml
-
-  # air alerts sensors
-  <<: !include sensors/air_alerts.yaml
+  <<: !include devices/index.yaml
+  data_energy: !include data/energy.yaml
+  data_outdoor: !include data/outdoor.yaml
+  data_air_alerts: !include data/air_alerts.yaml
+  data_system: !include data/system.yaml

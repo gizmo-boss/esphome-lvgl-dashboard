@@ -10,6 +10,10 @@
 #include "esphome/core/hal.h"
 #include "esphome/core/log.h"
 
+#ifdef USE_AXS15231_FRAME_SCREENSHOT
+#include "esphome/components/web_server_base/web_server_base.h"
+#endif
+
 namespace esphome::axs15231_frame {
 
 static const char *const TAG = "axs15231_frame";
@@ -29,6 +33,23 @@ static constexpr uint8_t RAMWR = 0x2C;
 static constexpr uint8_t MADCTL = 0x36;
 static constexpr uint8_t BRIGHTNESS = 0x51;
 
+#ifdef USE_AXS15231_FRAME_SCREENSHOT
+class ScreenshotHandler : public AsyncWebHandler {
+ public:
+  explicit ScreenshotHandler(const uint8_t *frame) : frame_(frame) {}
+  bool canHandle(AsyncWebServerRequest *request) const override {
+    char buffer[AsyncWebServerRequest::URL_BUF_SIZE];
+    return request->method() == HTTP_GET && request->url_to(buffer) == "/screenshot";
+  }
+  void handleRequest(AsyncWebServerRequest *request) override {
+    request->send(request->beginResponse(200, "application/octet-stream", this->frame_, FRAME_BYTES));
+  }
+
+ protected:
+  const uint8_t *frame_;
+};
+#endif
+
 void Axs15231Frame::setup() {
   this->frame_ = static_cast<uint8_t *>(heap_caps_calloc(1, FRAME_BYTES, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT));
   this->bounce_ =
@@ -47,6 +68,9 @@ void Axs15231Frame::setup() {
     this->mark_failed(LOG_STR("Task creation failed"));
     return;
   }
+#ifdef USE_AXS15231_FRAME_SCREENSHOT
+  web_server_base::global_web_server_base->add_handler(new ScreenshotHandler(this->frame_));  // NOLINT
+#endif
   if (this->log_stats_)
     this->set_interval(STATS_INTERVAL_MS, [this]() { this->report_stats_(); });
 }

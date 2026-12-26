@@ -34,51 +34,18 @@ A beautiful, touch-enabled smart home control panel built with ESPHome and LVGL 
 
 ## ✨ Features
 
-### 🏡 Room-Based Control Pages
-- **Bedroom** — Light controls, temperature & humidity monitoring
-- **Living Room** — Multi-zone lighting, climate sensors
-- **Bathroom** — Light and environmental controls
-- **Corridor** — Hallway lighting
-- **Outdoor** — External lighting and sensors
+Four tabs, and everything else one tap from them:
 
-### 🚨 Air Alerts
-- Live alert status ("All Clear" / "Alert Active") from a binary sensor
-- Running alert duration (`HH:MM:SS`) and today's alert count
-- Optional auto screen-on while an alert is active, with a settings toggle
+- **Home** — clock, air alert status, outdoor weather, lights that are on, battery and grid power, all climate devices. Every block opens its details.
+- **Rooms** — every light and fan on one screen, grouped by room with temperature and humidity. Tap to toggle; hold an RGB lamp for its brightness and colour.
+- **Climate** — underfloor heating and ACs, target adjustable right in the list. Tap a card for the dial, modes and fan speed.
+- **Energy** — battery charge, time to full/empty, grid and battery figures.
 
-### 🌡️ Climate Control
-- **Thermostat** — Underfloor heating control
-- **Air Conditioning** — Per-room AC control with fan speed
-- Temperature adjustment with visual feedback
-- Real-time current & target temperature display
+Also:
 
-### ⚡ Energy Monitoring
-- Grid power consumption
-- Voltage monitoring
-- Battery state of charge (SoC) with visual indicator
-- Battery voltage & power flow
-- Estimated runtime/charge time
-
-### 💡 Smart Lighting
-- Toggle switches for standard lights
-- RGB light control with color picker
-- Brightness adjustment via long-press
-- Visual state feedback with icons
-
-### ⚙️ Settings Panel
-- Display brightness slider
-- Auto screen-off toggle (60s timeout)
-- Screen-on toggle for active air alerts
-- Touch-to-wake functionality
-- WiFi / Home Assistant connection status
-
-### 🎨 User Interface
-- Modern dark theme with accent colors
-- Smooth LVGL animations
-- Header with WiFi status & page title
-- Footer navigation between pages
-- Boot screen with connection status
-- Gesture-based navigation
+- **Air alerts** — live status, level, duration and today's count; opens by itself and keeps the screen on during an alert (optional).
+- **Settings** — screen brightness, auto screen-off (60 s), alert behaviour, connection status.
+- **Screen off** — from Settings or by holding the Home tab. The touch that wakes the screen never presses anything.
 
 ---
 
@@ -148,12 +115,8 @@ python -c "import secrets, base64; print(base64.b64encode(secrets.token_bytes(32
 
 ### 3. Customize Entity IDs
 
-Edit the page files in `layouts/pages/` to match your Home Assistant entity IDs:
-
-```yaml
-# Example: layouts/pages/bedroom.yaml
-entity_id: switch.your_bedroom_light
-```
+- Lights, rooms and climate devices: `layouts/devices/index.yaml` (climate entities also in `index.yaml`, `climate_entities`)
+- Energy, weather, air alerts: `layouts/data/`
 
 ---
 
@@ -200,81 +163,39 @@ HomeAssistant_Display/
 │   └── axs15231_frame/     # Display driver: partial rendering, whole-frame transfer
 │
 └── layouts/
-    ├── main.yaml           # LVGL layout orchestrator
-    ├── globals.yaml        # Global variables
-    ├── scripts.yaml        # ESPHome scripts
-    ├── tokens.yaml         # Design tokens (colors) shared by every page/widget
-    │
-    ├── fonts/              # Custom fonts (Roboto, MDI icons)
-    ├── themes/             # LVGL theme configuration
-    │
-    ├── pages/              # Room-specific pages
-    │   ├── bedroom.yaml
-    │   ├── living_room.yaml
-    │   ├── bathroom.yaml
-    │   ├── corridor.yaml
-    │   ├── outdoor.yaml
-    │   ├── energy.yaml
-    │   ├── climate.yaml
-    │   └── air_alerts.yaml
-    │
-    ├── sensors/            # Home Assistant sensor bindings (one file per page)
-    │
-    └── widgets/            # Reusable UI components
-        ├── header/         # Top navigation bar
-        ├── footer/         # Bottom navigation
-        ├── boot_screen/    # Startup splash
-        ├── settings_panel/ # Settings overlay
-        ├── stat_card/      # Icon + caption + value readout, used on every page
-        ├── buttons/
-        │   └── icon_text_buttons/
-        │       ├── light_buttons/
-        │       ├── rgb_light_buttons/
-        │       └── fan_buttons/
-        ├── light_control_panel/   # Brightness/color slider overlay
-        └── climate_control_panel/ # Temperature control overlay
+    ├── main.yaml           # LVGL setup: navbar, page list, packages
+    ├── devices/
+    │   ├── index.yaml      # ← every device on the panel, one line each
+    │   └── *.yaml          # Templates: switch, rgb_light, room, climate
+    ├── pages/              # One file per screen
+    ├── widgets/            # Reusable pieces (card, stat, buttons)
+    ├── data/               # Other Home Assistant data: energy, outdoor, alerts, clock
+    ├── scripts.yaml        # Navigation, screen, lamp and climate commands
+    ├── globals.yaml
+    ├── tokens.yaml         # Colours
+    ├── theme.yaml          # Default widget styles
+    ├── ui.h                # C++ helpers for lambdas
+    ├── fonts/
+    └── dev.yaml            # Page buttons for UI work, off by default
 ```
 
 ---
 
 ## 🎯 Adding New Devices
 
-### Adding a Light Switch
-
-1. Edit the appropriate page in `layouts/pages/`
-2. Add a button widget:
+Add one line to `layouts/devices/index.yaml`. It creates the tile, the Home Assistant binding and the commands:
 
 ```yaml
-- button:
-    <<: !include
-      file: ../widgets/buttons/icon_text_buttons/light_buttons/widget.yaml
-      vars:
-        uid: my_new_light
-        entity_id: switch.my_light_entity
-        text: "My Light"
-        width: 49%
-        height: 86
-    on_short_click:
-    - homeassistant.service:
-        action: switch.toggle
-        data: { entity_id: switch.my_light_entity }
+my_lamp: !include { file: switch.yaml, vars: { uid: my_lamp, entity: switch.my_lamp, name: Desk, icon: "\U000F0335", on_color: "${color_on}", row: 3, x: 215, w: 93 } }
 ```
 
-3. Add the sensor binding in `layouts/sensors/` matching your page.
+`row` is the room (0–3 from the top); `x`/`w` place the tile in it. For an RGB lamp use `rgb_light.yaml` (no `icon`/`on_color`). Add `my_lamp_state` to `count_lights` in `layouts/scripts.yaml` to include it in the Lights count on Home.
 
-### Adding an RGB Light
+### Working on the UI
 
-```yaml
-- button:
-    <<: !include
-      file: ../widgets/buttons/icon_text_buttons/rgb_light_buttons/widget.yaml
-      vars:
-        uid: my_rgb_light
-        entity_id: light.my_rgb_entity
-        text: "RGB Light"
-        width: 49%
-        height: 86
-```
+In `index.yaml`, set `display_screenshot: "true"` and uncomment the `dev` package. `http://<device>/screenshot` then returns the current frame (raw RGB565, 320×480, big-endian), and the device's web page gets buttons that open each screen. Turn both off afterwards.
+
+On Windows, build from PowerShell: under Git Bash ESPHome reports success without producing firmware.
 
 ---
 

@@ -1,0 +1,11 @@
+# required vars: index, fan (as Home Assistant names it), name
+id: dial_fan_${fan}
+x: ${36 + index * 65}
+y: 0
+width: 61
+height: 48
+checked: { bg_color: "${color_text}" }
+on_short_click:
+- script.execute: { id: set_climate_fan, fan: "${fan}" }
+widgets:
+- label: { align: CENTER, text_font: text_md, text: "${name}" }

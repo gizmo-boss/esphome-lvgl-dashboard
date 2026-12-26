@@ -13,6 +13,7 @@ from esphome.const import CONF_ID
 DEPENDENCIES = ["spi", "psram"]
 
 CONF_LOG_STATS = "log_stats"
+CONF_SCREENSHOT = "screenshot"
 
 WIDTH = 320
 HEIGHT = 480
@@ -21,6 +22,10 @@ axs15231_frame_ns = cg.esphome_ns.namespace("axs15231_frame")
 Axs15231Frame = axs15231_frame_ns.class_(
     "Axs15231Frame", display.Display, cg.PollingComponent, spi.SPIDevice
 )
+
+
+def _screenshot_needs_web_server(value):
+    return cv.requires_component("web_server")(value) if value else value
 
 
 def _add_metadata(config):
@@ -33,6 +38,11 @@ CONFIG_SCHEMA = cv.All(
         {
             cv.GenerateID(): cv.declare_id(Axs15231Frame),
             cv.Optional(CONF_LOG_STATS, default=False): cv.boolean,
+            # Serves the current frame at http://<device>/screenshot as raw
+            # big-endian RGB565. For UI work; anyone on the network can read it.
+            cv.Optional(CONF_SCREENSHOT, default=False): cv.All(
+                cv.boolean, _screenshot_needs_web_server
+            ),
         }
     )
     .extend(cv.polling_component_schema("never"))
@@ -54,3 +64,5 @@ async def to_code(config):
     await display.register_display(var, config)
     await spi.register_spi_device(var, config, write_only=True)
     cg.add(var.set_log_stats(config[CONF_LOG_STATS]))
+    if config[CONF_SCREENSHOT]:
+        cg.add_define("USE_AXS15231_FRAME_SCREENSHOT")

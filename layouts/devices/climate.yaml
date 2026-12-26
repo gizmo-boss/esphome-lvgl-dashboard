@@ -1,0 +1,156 @@
+# A climate device: tile on Home, card on Climate, state and commands.
+# required vars: uid, index (0-2), entity, name, short
+lvgl:
+  pages:
+  - id: !extend home
+    widgets:
+    - button:
+        x: ${12 + index * 102}
+        y: 330
+        width: 92
+        height: 80
+        radius: 16
+        on_click:
+        - script.execute: { id: open_dial, index: "${index}" }
+        widgets:
+        - label: { x: 12, y: 9, text_font: text_sm, text_color: "${color_muted}", text: "${short}" }
+        - label: { id: "${uid}_home_now", x: 12, y: 25, text_font: text_xl, text: "--" }
+        - label: { id: "${uid}_home_brief", x: 12, y: 56, text_font: text_sm, text_color: "${color_muted}", text: " " }
+  - id: !extend climate
+    widgets:
+    - button: # card; tapping it anywhere but the steppers opens the dial
+        x: 12
+        y: ${12 + index * 134}
+        width: 296
+        height: 126
+        radius: 18
+        on_click:
+        - script.execute: { id: open_dial, index: "${index}" }
+        widgets:
+        - label: { x: 14, y: 12, text_font: text_md, text: "${name}" }
+        - label: { id: "${uid}_status", x: 14, y: 34, text_font: text_sm, text_color: "${color_muted}", text: "--" }
+        - label: { id: "${uid}_now", align: TOP_RIGHT, x: -38, y: 14, text_font: text_xl, text: "--" }
+        - label: { align: TOP_RIGHT, x: -10, y: 18, text_font: icons, text_color: "${color_muted}", text: "\U000F0142" }
+        - button:
+            x: 12
+            y: 66
+            width: 60
+            height: 48
+            bg_color: ${color_surface_alt}
+            on_short_click:
+            - script.execute: { id: step_climate_target, index: "${index}", delta: -1 }
+            widgets:
+            - label: { align: CENTER, text_font: icons, text: "\U000F0374" }
+        - label: { align: TOP_MID, x: -26, y: 82, text_font: text_sm, text_color: "${color_muted}", text: "Target" }
+        - label: { id: "${uid}_target", align: TOP_MID, x: 26, y: 76, text_font: text_lg, text: "--" }
+        - button:
+            x: 224
+            y: 66
+            width: 60
+            height: 48
+            bg_color: ${color_surface_alt}
+            on_short_click:
+            - script.execute: { id: step_climate_target, index: "${index}", delta: 1 }
+            widgets:
+            - label: { align: CENTER, text_font: icons, text: "\U000F0415" }
+
+script:
+- id: render_${uid}
+  then:
+  - lambda: |-
+      const std::string &mode = id(${uid}_mode).state;
+      const uint32_t tone = ui::tone(mode, ${climate_tones});
+      const char *status = ui::mode_label(mode, id(${uid}_action).state);
+      const int target = id(climate_target)[${index}];
+      const bool off = mode.empty() || mode == "off";
+      const float now = id(${uid}_current).state;
+
+      ui::number(id(${uid}_now), "%.0f°", now);
+      ui::text(id(${uid}_status), status);
+      ui::text_color(id(${uid}_status), tone);
+      ui::text_color(id(${uid}_target), tone);
+      ui::number(id(${uid}_home_now), "%.0f°", now);
+      ui::text_color(id(${uid}_home_brief), tone);
+      if (target < 0) {
+        ui::text(id(${uid}_target), "--");
+      } else {
+        ui::textf(id(${uid}_target), "%d°", target);
+      }
+      if (off || target < 0) {
+        ui::text(id(${uid}_home_brief), status);
+      } else {
+        ui::textf(id(${uid}_home_brief), "to %d°", target);
+      }
+
+      if (id(dial_index) != ${index})
+        return;
+      ui::text(id(dial_name), "${name}");
+      ui::text(id(dial_status), status);
+      ui::text_color(id(dial_status), tone);
+      lv_obj_set_style_arc_color(id(dial_arc), lv_color_hex(tone), LV_PART_INDICATOR);
+      if (target < 0) {
+        ui::text(id(dial_target), "--");
+      } else {
+        ui::textf(id(dial_target), "%d°", target);
+        lv_arc_set_value(id(dial_arc), target);
+      }
+      if (std::isnan(now)) {
+        ui::text(id(dial_now), " ");
+      } else {
+        ui::textf(id(dial_now), "now %.0f°", now);
+      }
+      ui::checked(id(dial_mode_off), mode == "off");
+      ui::checked(id(dial_mode_cool), mode == "cool");
+      ui::checked(id(dial_mode_heat), mode == "heat");
+      ui::checked(id(dial_mode_auto), mode == "auto" || mode == "heat_cool");
+      ui::checked(id(dial_mode_fan_only), mode == "fan_only");
+      const std::string &fan = id(${uid}_fan).state;
+      ui::checked(id(dial_fan_low), fan == "low");
+      ui::checked(id(dial_fan_medium), fan == "medium");
+      ui::checked(id(dial_fan_high), fan == "high");
+      ui::checked(id(dial_fan_auto), fan == "auto");
+# `mode: restart` plus the delay sends only the value that was settled on.
+# One script per device, so adjusting two in a row can't drop the first.
+- id: send_${uid}_target
+  mode: restart
+  then:
+  - delay: ${control_send_delay}
+  - homeassistant.service:
+      action: climate.set_temperature
+      data_template:
+        entity_id: ${entity}
+        temperature: !lambda return std::to_string(id(climate_target)[${index}]);
+
+sensor:
+- id: ${uid}_current
+  platform: homeassistant
+  entity_id: ${entity}
+  attribute: current_temperature
+  on_value:
+  - script.execute: render_${uid}
+- id: ${uid}_target_state
+  platform: homeassistant
+  entity_id: ${entity}
+  attribute: temperature
+  on_value:
+  - lambda: 'id(climate_target)[${index}] = std::isnan(x) ? -1 : (int) x;'
+  - script.execute: render_${uid}
+
+text_sensor:
+- id: ${uid}_mode
+  platform: homeassistant
+  entity_id: ${entity}
+  on_value:
+  - script.execute: render_${uid}
+- id: ${uid}_action
+  platform: homeassistant
+  entity_id: ${entity}
+  attribute: hvac_action
+  on_value:
+  - script.execute: render_${uid}
+- id: ${uid}_fan
+  platform: homeassistant
+  entity_id: ${entity}
+  attribute: fan_mode
+  on_value:
+  - script.execute: render_${uid}

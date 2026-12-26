@@ -1,12 +1,16 @@
 esphome:
   name: esphome-web-e90dec
   friendly_name: HA UI
+  # Widgets include a base (page.yaml, card.yaml) and override parts of it.
+  merge_warnings: false
 
 substitutions:
-  home_page: bedroom
-  display_log_stats: "true" # set to "false" once performance is settled
+  display_log_stats: "false" # logs render and send times
+  display_screenshot: "false" # UI work only, together with `dev` below
   # How long a slider or arc must rest before its value is sent to HA.
   control_send_delay: 250ms
+  # Climate entities by the `index` used in layouts/devices/index.yaml.
+  climate_entities: 'std::array<const char *, 3>{"climate.thermostat_thermostat", "climate.c6a1a756", "climate.c6a1ab8f"}'
   # Design tokens. Defined at the top level so every page, widget, theme and
   # lambda in the tree can reference them as ${color_*}.
   <<: !include layouts/tokens.yaml
@@ -15,3 +19,5 @@ packages:
   common: !include common.yaml
   device: !include device.yaml
   layout: !include layouts/main.yaml
+  # Page buttons for UI work, together with display_screenshot above.
+  # dev: !include layouts/dev.yaml

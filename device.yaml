@@ -60,6 +60,8 @@ display:
       ignore_strapping_warning: true
     # Logs average render and send times every 10 s while the screen changes.
     log_stats: ${display_log_stats}
+    # http://<device>/screenshot, for UI work
+    screenshot: ${display_screenshot}
 
 touchscreen:
   - id: main_touchscreen

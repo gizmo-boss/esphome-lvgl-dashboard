@@ -1,0 +1,51 @@
+id: settings
+<<: !include ../widgets/page.yaml
+on_load:
+- script.execute: hide_nav
+widgets:
+- button:
+    <<: !include ../widgets/back_button.yaml
+- label: { x: 72, y: 23, text_font: text_lg, text: "Settings" }
+- obj:
+    <<: !include ../widgets/card.yaml
+    x: 12
+    y: 70
+    width: 296
+    height: 90
+    widgets:
+    - label: { x: 14, y: 14, text_font: text_md, text: "Screen brightness" }
+    - label: { id: brightness_value, align: TOP_RIGHT, x: -14, y: 14, text_font: text_md, text_color: "${color_muted}", text: " " }
+    - slider:
+        id: brightness_slider
+        x: 22
+        y: 52
+        width: 252
+        height: 18
+        min_value: 10
+        max_value: 100
+        value: 100
+        on_value:
+        - light.turn_on:
+            id: backlight
+            brightness: !lambda return x / 100.0;
+            transition_length: 0s # follow the finger
+        - lambda: |-
+            id(brightness_level) = x / 100.0;
+            ui::textf(id(brightness_value), "%d%%", (int) x);
+- button:
+    <<: !include { file: ../widgets/setting_toggle.yaml, vars: { uid: auto_off, y: 170, title: Auto screen off, hint: After 60 seconds, script: toggle_auto_off } }
+- button:
+    <<: !include { file: ../widgets/setting_toggle.yaml, vars: { uid: alert_screen, y: 248, title: Stay on during air alerts, hint: Opens the alert screen, script: toggle_air_alert_screen } }
+- button:
+    x: 12
+    y: 326
+    width: 296
+    height: 56
+    radius: 16
+    on_click:
+    - script.execute: turn_off_display
+    widgets:
+    - label: { align: LEFT_MID, x: 14, text_font: icons, text: "\U000F0594" }
+    - label: { align: LEFT_MID, x: 48, text_font: text_md, text: "Turn screen off now" }
+- label: { id: ha_status_icon, x: 14, y: 436, text_font: icons, text_color: "${color_danger}", text: "\U000F05A9" }
+- label: { id: ha_status_value, x: 48, y: 440, text_font: text_sm, text_color: "${color_muted}", text: "Connecting..." }

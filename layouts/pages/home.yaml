@@ -1,0 +1,72 @@
+id: home
+<<: !include ../widgets/page.yaml
+on_load:
+- script.execute: { id: show_nav, tab: 0 }
+widgets:
+- label: { id: home_clock, x: 12, y: 10, text_font: num_clock, text: "--:--" }
+- label: { id: home_date, x: 14, y: 66, text_font: text_md, text_color: "${color_muted}", text: " " }
+- label: { id: wifi_icon, x: 226, y: 24, text_font: icons, text_color: "${color_danger}", text: "\U000F05A9" }
+- button:
+    x: 260
+    y: 12
+    width: 48
+    height: 48
+    on_click:
+    - lvgl.page.show: settings
+    widgets:
+    - label: { align: CENTER, text_font: icons, text: "\U000F0493" }
+
+- button:
+    id: home_alert
+    x: 12
+    y: 94
+    width: 296
+    height: 48
+    bg_color: ${color_clear_bg}
+    text_color: ${color_clear_text}
+    on_click:
+    - lvgl.page.show: air_alerts
+    widgets:
+    - label: { align: LEFT_MID, x: 14, text_font: icons, text: "\U000F0498" }
+    - label: { id: home_alert_text, align: LEFT_MID, x: 48, text_font: text_md, text: "--" }
+    - label: { id: home_alert_side, align: RIGHT_MID, x: -14, text_font: text_md, text: " " }
+
+- obj:
+    <<: !include ../widgets/card.yaml
+    x: 12
+    y: 152
+    width: 296
+    height: 72
+    widgets:
+    - label: { x: 14, y: 10, text_font: text_sm, text_color: "${color_muted}", text: "Outdoor" }
+    - label: { id: outdoor_temp_value, x: 14, y: 30, text_font: text_xl, text: "--" }
+    - label: { id: outdoor_humidity_value, align: TOP_RIGHT, x: -14, y: 14, text_font: text_md, text: "--" }
+    - label: { id: outdoor_pressure_value, align: TOP_RIGHT, x: -14, y: 39, text_font: text_md, text: "--" }
+
+- button:
+    id: home_lights
+    x: 12
+    y: 234
+    width: 143
+    height: 86
+    radius: 16
+    on_click:
+    - lvgl.page.show: rooms
+    widgets:
+    - label: { x: 14, y: 12, text_font: text_sm, text: "Lights" }
+    - label: { align: TOP_RIGHT, x: -12, y: 10, text_font: icons, text: "\U000F0335" }
+    - label: { id: home_lights_text, x: 14, y: 40, text_font: text_xl, text: "--" }
+- button:
+    x: 165
+    y: 234
+    width: 143
+    height: 86
+    radius: 16
+    on_click:
+    - lvgl.page.show: energy
+    widgets:
+    - label: { x: 14, y: 12, text_font: text_sm, text_color: "${color_muted}", text: "Battery" }
+    - label: { id: home_power, align: TOP_RIGHT, x: -14, y: 12, text_font: text_sm, text_color: "${color_muted}", text: " " }
+    - label: { id: home_battery, x: 14, y: 32, text_font: text_xl, text: "--" }
+    - bar: { id: home_battery_bar, x: 14, y: 70, width: 115, height: 6, radius: 3, clickable: false, indicator: { radius: 3 } }
+# The three climate tiles below come from layouts/devices/climate.yaml.

@@ -1,0 +1,29 @@
+# A switch: its tile on the Rooms page and its state.
+# required vars: uid, entity, name, icon, on_color, row (room, 0-3), x, w
+lvgl:
+  pages:
+  - id: !extend rooms
+    widgets:
+    - button:
+        id: ${uid}_tile
+        x: ${x}
+        y: ${36 + row * 100}
+        width: ${w}
+        height: 66
+        checked: { bg_color: "${on_color}" }
+        on_short_click:
+        - homeassistant.service:
+            action: switch.toggle
+            data: { entity_id: "${entity}" }
+        widgets:
+        - label: { x: 10, y: 8, text_font: icons, text: "${icon}" }
+        - label: { align: BOTTOM_LEFT, x: 10, y: -8, text_font: text_md, text: "${name}" }
+
+binary_sensor:
+- id: ${uid}_state
+  platform: homeassistant
+  entity_id: ${entity}
+  trigger_on_initial_state: true
+  on_state:
+  - lambda: ui::checked(id(${uid}_tile), x);
+  - script.execute: count_lights

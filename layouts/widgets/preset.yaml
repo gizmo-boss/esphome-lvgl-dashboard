@@ -1,0 +1,14 @@
+# A lamp colour preset. Its swatch colour is data, not theme.
+# required vars: index, color, hue, saturation
+x: ${12 + index * 50}
+y: 424
+width: 44
+height: 44
+radius: 22
+bg_color: ${color}
+on_click:
+- lambda: |-
+    id(lamp_hue) = ${hue};
+    id(lamp_saturation) = ${saturation};
+    lv_slider_set_value(id(lamp_hue_slider), ${hue}, LV_ANIM_OFF);
+- script.execute: lamp_color_changed

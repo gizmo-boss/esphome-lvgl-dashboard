@@ -1,0 +1,52 @@
+# Development aid: buttons that open any page from the device's web page, for
+# use with the driver's /screenshot. Included only when working on the UI.
+button:
+- platform: template
+  name: "Dev home"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: home
+- platform: template
+  name: "Dev rooms"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: rooms
+- platform: template
+  name: "Dev climate"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: climate
+- platform: template
+  name: "Dev energy"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: energy
+- platform: template
+  name: "Dev air_alerts"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: air_alerts
+- platform: template
+  name: "Dev settings"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - lvgl.page.show: settings
+- platform: template
+  name: "Dev dial"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis(); id(open_dial).execute(1);'
+- platform: template
+  name: "Dev lamp"
+  on_press:
+  - lambda: 'id(last_touch_time) = millis();'
+  - script.execute: render_lamp
+  - lvgl.page.show: lamp
+# Display only; the next real update from Home Assistant overrides it.
+- platform: template
+  name: "Dev toggle alert"
+  on_press:
+  - lambda: |-
+      id(last_touch_time) = millis();
+      id(air_alert_active) = !id(air_alert_active);
+      id(air_alert_started_at) = millis();
+      id(render_air_alert).execute();

@@ -1,0 +1,87 @@
+binary_sensor:
+- id: air_alert_status
+  platform: homeassistant
+  entity_id: binary_sensor.m_kiiv_air
+  trigger_on_initial_state: true
+  on_state:
+  - lambda: |-
+      id(air_alert_active) = x;
+      if (x) {
+        id(air_alert_started_at) = millis();
+      } else {
+        // Give the user the normal 60s grace period to see "All clear"
+        // instead of the auto-off timer firing on the very next tick.
+        id(last_touch_time) = millis();
+      }
+  - script.execute: render_air_alert
+  - if:
+      condition:
+        lambda: return x && id(keep_screen_on_air_alert);
+      then:
+      # wake_display only flips the backlight/global state; LVGL stays paused
+      # (see device.yaml) until resumed, so both are needed.
+      - script.execute: wake_display
+      - lvgl.resume:
+      - lvgl.page.show: air_alerts
+
+sensor:
+- id: air_alert_today_count
+  platform: homeassistant
+  entity_id: sensor.air_alert_today_count
+  on_value:
+  - lambda: ui::number(id(air_alert_count_value), "%.0f", x);
+  - script.execute: render_air_alert
+
+text_sensor:
+- id: air_alert_level
+  platform: homeassistant
+  entity_id: sensor.m_kiiv
+  on_value:
+  - lambda: |-
+      const std::string level = str_lower_case(x);
+      const bool red = level == "red", yellow = level == "yellow";
+      ui::text(id(air_alert_level_value), red ? "Red" : yellow ? "Yellow" : "Unknown");
+      ui::text_color(id(air_alert_level_value), red ? ${color_danger} : yellow ? ${color_on} : ${color_text});
+
+interval:
+- interval: 1s
+  then:
+  - if:
+      condition:
+        lambda: return id(air_alert_active) && id(display_on);
+      then:
+      - script.execute: render_air_alert
+
+script:
+- id: render_air_alert
+  then:
+  - lambda: |-
+      const bool active = id(air_alert_active);
+      const uint32_t bg = active ? ${color_alert_bg} : ${color_clear_bg};
+      const uint32_t ink = active ? 0xFFFFFF : ${color_clear_text};
+      // Runs every second during an alert: recolour only when it changes.
+      static int shown = -1;
+      if (shown != (int) active) {
+        shown = active;
+        for (auto *panel : {id(home_alert), id(air_alert_panel)}) {
+          ui::bg_color(panel, bg);
+          ui::text_color(panel, ink);
+        }
+        for (auto *label : {id(home_alert_text), id(air_alert_status_value)})
+          ui::text(label, active ? "Air alert" : "All clear");
+      }
+      if (active) {
+        const uint32_t s = (millis() - id(air_alert_started_at)) / 1000;
+        char buf[16];
+        snprintf(buf, sizeof(buf), "%02u:%02u:%02u", (unsigned) (s / 3600), (unsigned) (s % 3600 / 60), (unsigned) (s % 60));
+        ui::text(id(home_alert_side), buf);
+        ui::textf(id(air_alert_duration_value), "Active for %s", buf);
+      } else {
+        const float count = id(air_alert_today_count).state;
+        if (std::isnan(count)) {
+          ui::text(id(home_alert_side), " ");
+        } else {
+          ui::textf(id(home_alert_side), "%.0f today", count);
+        }
+        ui::text(id(air_alert_duration_value), "No active alert");
+      }

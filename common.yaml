@@ -39,11 +39,19 @@ api:
         format: "Client connected: %s"
         args: ['client_address.c_str()']
   on_client_disconnected:
-    - lambda: 'id(homeassistant_ip) = "";'
-    - globals.set:
-        id: api_connected
-        value: 'false'
-    - script.execute: update_link_status
+    # Fires for every client, `esphome logs` included. Home Assistant is only
+    # gone when nobody is left; the delay lets the server drop this client.
+    - delay: 200ms
+    - if:
+        condition:
+          not:
+            api.connected:
+        then:
+          - lambda: 'id(homeassistant_ip) = "";'
+          - globals.set:
+              id: api_connected
+              value: 'false'
+          - script.execute: update_link_status
     - logger.log: "Client disconnected"
 
 button:

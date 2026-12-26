@@ -1,0 +1,75 @@
+# Brightness and colour of one RGB lamp. Which one is lamp_entity; opened by
+# holding the lamp's tile (layouts/devices/rgb_light.yaml).
+id: lamp
+<<: !include ../widgets/page.yaml
+on_load:
+- script.execute: hide_nav
+widgets:
+- button:
+    <<: !include ../widgets/back_button.yaml
+- label: { id: lamp_name, x: 72, y: 23, text_font: text_lg, text: " " }
+- button:
+    id: lamp_power
+    x: 260
+    y: 12
+    width: 48
+    height: 48
+    on_click:
+    - homeassistant.service:
+        action: light.toggle
+        data_template: { entity_id: !lambda "return id(lamp_entity);" }
+    widgets:
+    - label: { align: CENTER, text_font: icons, text: "\U000F0425" }
+- obj:
+    id: lamp_preview
+    <<: !include ../widgets/card.yaml
+    x: 12
+    y: 70
+    width: 296
+    height: 170
+    bg_color: ${color_on}
+    text_color: ${color_ink}
+    widgets:
+    - label: { id: lamp_brightness_value, align: BOTTOM_RIGHT, x: -14, y: -4, text_font: num_big, text: "--" }
+- label: { x: 14, y: 254, text_font: text_sm, text_color: "${color_muted}", text: "Brightness" }
+- slider:
+    id: lamp_brightness_slider
+    x: 24
+    y: 284
+    width: 272
+    height: 20
+    min_value: 1
+    max_value: 100
+    value: 100
+    on_value:
+    - script.execute: { id: lamp_brightness_changed, brightness: !lambda "return (int) x;" }
+- label: { x: 14, y: 334, text_font: text_sm, text_color: "${color_muted}", text: "Colour" }
+- slider:
+    id: lamp_hue_slider
+    x: 24
+    y: 364
+    width: 272
+    height: 20
+    min_value: 0
+    max_value: 360
+    value: 30
+    bg_grad: hue_gradient
+    indicator: { bg_opa: TRANSP }
+    on_value:
+    - lambda: |-
+        id(lamp_hue) = (int) x;
+        // From white, dragging the hue would otherwise do nothing.
+        id(lamp_saturation) = std::max(id(lamp_saturation), 80);
+    - script.execute: lamp_color_changed
+- button:
+    <<: !include { file: ../widgets/preset.yaml, vars: { index: 0, color: "0xFFFFFF", hue: 0, saturation: 0 } }
+- button:
+    <<: !include { file: ../widgets/preset.yaml, vars: { index: 1, color: "0xFFB347", hue: 30, saturation: 80 } }
+- button:
+    <<: !include { file: ../widgets/preset.yaml, vars: { index: 2, color: "0xFF4D4D", hue: 0, saturation: 100 } }
+- button:
+    <<: !include { file: ../widgets/preset.yaml, vars: { index: 3, color: "0x4DE06A", hue: 120, saturation: 100 } }
+- button:
+    <<: !include { file: ../widgets/preset.yaml, vars: { index: 4, color: "0x4D94FF", hue: 220, saturation: 100 } }
+- button:
+    <<: !include { file: ../widgets/preset.yaml, vars: { index: 5, color: "0xB266FF", hue: 280, saturation: 100 } }
