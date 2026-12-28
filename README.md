@@ -1,8 +1,8 @@
 <div align="center">
 
-# 🏠 ESPHome LVGL Dashboard
+# 🏠 ESPHome LVGL Dashboard for Home Assistant
 
-**A fast, good-looking Home Assistant panel on a 3.5″ touchscreen.**<br>
+**A fast, good-looking touchscreen panel for the Guition JC3248W535 (ESP32-S3, 3.5″).**<br>
 Lights, climate, energy, air alerts and a bedside clock. Pure ESPHome YAML, no cloud.
 
 ![ESPHome](https://img.shields.io/badge/ESPHome-2026.8-000000?logo=esphome&logoColor=white)
